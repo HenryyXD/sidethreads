@@ -1,10 +1,6 @@
-import type { CardStatus } from '@sidethreads/shared';
-import type { ProviderErrorKind } from '../provider/types.ts';
+import type { CardEvent } from '@sidethreads/shared';
 
-export type CardEvent = { cardId: string; canvasId: string } & (
-  | { kind: 'status'; status: CardStatus; errorText?: string; errorKind?: ProviderErrorKind }
-  | { kind: 'delta'; text: string }
-);
+export type { CardEvent };
 
 type Listener = (e: CardEvent) => void;
 

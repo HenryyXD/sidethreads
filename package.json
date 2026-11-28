@@ -9,10 +9,11 @@
   },
   "workspaces": [
     "shared",
-    "server"
+    "server",
+    "web"
   ],
   "scripts": {
-    "dev": "npm run dev --workspaces --if-present",
+    "dev": "node scripts/dev.mjs",
     "test": "vitest run",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
