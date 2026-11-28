@@ -44,3 +44,25 @@ export function placeUnplaced(graph: CanvasGraph, heightOf: (id: string) => numb
   }
   return out;
 }
+
+type Placement = { id: string; x: number; y: number };
+
+/**
+ * Cada card é colocado uma vez só. Se um grafo recarregado antes do servidor gravar a posição
+ * trouxer o card sem posição de novo, reaplica a posição já escolhida (sem salvar outra vez).
+ */
+export function settlePlacements(todo: Placement[], memo: Map<string, { x: number; y: number }>): { apply: Placement[]; persist: Placement[] } {
+  const apply: Placement[] = [];
+  const persist: Placement[] = [];
+  for (const p of todo) {
+    const prev = memo.get(p.id);
+    if (prev) {
+      apply.push({ id: p.id, ...prev });
+      continue;
+    }
+    memo.set(p.id, { x: p.x, y: p.y });
+    apply.push(p);
+    persist.push(p);
+  }
+  return { apply, persist };
+}

@@ -1,6 +1,6 @@
 import type { CanvasGraph, CardRow, ColumnRow } from '@sidethreads/shared';
 import { describe, expect, it } from 'vitest';
-import { placeUnplaced } from '../src/canvas/placement.ts';
+import { placeUnplaced, settlePlacements } from '../src/canvas/placement.ts';
 
 function card(id: string, columnId: string, parentId: string | null, seq: number, pos: [number, number] | null, extra: Partial<CardRow> = {}): CardRow {
   return {
@@ -52,5 +52,14 @@ describe('placeUnplaced', () => {
   it('nunca devolve cards que já têm posição', () => {
     const graph = g([col('M', null)], [card('a', 'M', null, 1, [40, 40])]);
     expect(placeUnplaced(graph, h({}))).toEqual([]);
+  });
+});
+
+describe('settlePlacements', () => {
+  it('1ª vez: aplica e salva; recarga antiga (x nulo de novo) reaplica a mesma posição sem salvar de novo', () => {
+    const memo = new Map<string, { x: number; y: number }>();
+    expect(settlePlacements([{ id: 'a', x: 0, y: 0 }], memo)).toEqual({ apply: [{ id: 'a', x: 0, y: 0 }], persist: [{ id: 'a', x: 0, y: 0 }] });
+    // grafo recarregado antes do servidor gravar: o cálculo pode dar outro lugar, mas vale o primeiro
+    expect(settlePlacements([{ id: 'a', x: 5, y: 9 }], memo)).toEqual({ apply: [{ id: 'a', x: 0, y: 0 }], persist: [] });
   });
 });

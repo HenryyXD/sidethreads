@@ -21,7 +21,7 @@ import { setRevealer } from './camera.ts';
 import { CardNode } from './CardNode.tsx';
 import { graphToFlow, type CardFlowNode } from './graphToFlow.ts';
 import { NewResponsePill } from './NewResponsePill.tsx';
-import { placeUnplaced } from './placement.ts';
+import { placeUnplaced, settlePlacements } from './placement.ts';
 
 const nodeTypes: NodeTypes = { card: CardNode };
 const edgeTypes: EdgeTypes = { branch: BranchEdge };
@@ -84,19 +84,18 @@ function Flow({ graph }: { graph: CanvasGraph }) {
     setNodes((ns) => changes.applyTo(ns));
   }, []);
 
-  // Coloca cards novos (x nulo) usando as alturas medidas. Cada card é colocado uma vez.
-  const placing = useRef(new Set<string>());
+  // Coloca cards novos (x nulo) usando as alturas medidas. Cada card é colocado uma vez (ver settlePlacements).
+  const placed = useRef(new Map<string, { x: number; y: number }>());
   const flow = useReactFlow();
   const nodesReady = useNodesInitialized();
   useEffect(() => {
     if (nodes.length > 0 && !nodesReady) return;
-    const todo = placeUnplaced(graph, (id) => flow.getInternalNode(id)?.measured.height).filter((p) => !placing.current.has(p.id));
+    const todo = placeUnplaced(graph, (id) => flow.getInternalNode(id)?.measured.height);
+    if (todo.length === 0) return;
+    const { apply, persist } = settlePlacements(todo, placed.current);
     const { patchCard } = appStore.getState();
-    for (const p of todo) {
-      placing.current.add(p.id);
-      patchCard(p.id, { x: p.x, y: p.y, pinned: false });
-      void api.setCardPosition(p.id, p.x, p.y, false).catch(() => undefined);
-    }
+    for (const p of apply) patchCard(p.id, { x: p.x, y: p.y, pinned: false });
+    for (const p of persist) void api.setCardPosition(p.id, p.x, p.y, false).catch(() => undefined);
   }, [graph, nodes, nodesReady, flow]);
 
   // Atalhos de navegação: só move a câmera se o card escolhido estiver fora da tela.
