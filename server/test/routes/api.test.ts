@@ -81,6 +81,8 @@ describe('perguntas', () => {
     const g = (await json('GET', `/api/canvases/${c.id}/graph`)).body;
     expect(g.cards).toHaveLength(1);
     expect(g.cards[0]).toMatchObject({ id: r.body.cardId, question: 'Explique a ação do coração 💡' });
+    expect(typeof g.eventSeq).toBe('number');
+    expect(g.eventSeq).toBeGreaterThanOrEqual(1);
     expect((await json('PUT', `/api/cards/${r.body.cardId}/position`, { x: 5, y: 6 })).status).toBe(204);
     expect((await json('GET', `/api/canvases/${c.id}/graph`)).body.cards[0]).toMatchObject({ x: 5, y: 6, pinned: true });
     expect((await json('PUT', `/api/cards/${r.body.cardId}/position`, { x: 7, y: 8, pinned: false })).status).toBe(204);

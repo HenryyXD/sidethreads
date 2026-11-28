@@ -136,3 +136,24 @@ describe('StreamManager', () => {
     expect(provider.calls[3]!.req.messages.map((m) => m.text).join('\n')).not.toContain('p3');
   });
 });
+
+describe('graph consistente com os eventos (revisão final #1)', () => {
+  it('eventos têm seq crescente; flushPending grava o texto já emitido antes do intervalo', async () => {
+    mgr = new StreamManager(repo, provider, bus, { flushMs: 60_000 });
+    const { cardId } = mgr.ask({ canvasId, fromCardId: null, question: 'oi', quote: null });
+    await vi.waitFor(() => expect(provider.calls).toHaveLength(1));
+    provider.calls[0]!.emit({ type: 'delta', text: 'parcial' });
+    await vi.waitFor(() => expect(events.some((e) => e.kind === 'delta')).toBe(true));
+    expect(repo.getCard(cardId)!.answer).toBe('');
+    mgr.flushPending();
+    expect(repo.getCard(cardId)!.answer).toBe('parcial');
+    const seqs = events.map((e) => e.seq);
+    expect(seqs.every((n) => typeof n === 'number')).toBe(true);
+    expect(seqs).toEqual([...seqs].sort((a, b) => a! - b!));
+    expect(new Set(seqs).size).toBe(seqs.length);
+    expect(bus.lastSeq).toBe(seqs.at(-1));
+    provider.calls[0]!.finish();
+    await waitStatus(cardId, 'done');
+    expect(repo.getCard(cardId)!.answer).toBe('parcial');
+  });
+});

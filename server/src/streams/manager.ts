@@ -30,6 +30,8 @@ interface Active {
   cardId: string;
   columnId: string;
   controller: AbortController;
+  /** Texto já emitido no bus e ainda não gravado no banco. */
+  pending: string;
 }
 
 const isBusy = (c: CardRow | null) => !!c && (c.status === 'queued' || c.status === 'streaming');
@@ -52,6 +54,19 @@ export class StreamManager {
 
   activeCount(): number {
     return this.active.size;
+  }
+
+  /** Grava agora o texto pendente de todos os streams (antes de servir o graph). */
+  flushPending(): void {
+    for (const a of this.active.values()) {
+      if (!a.pending) continue;
+      try {
+        this.repo.appendAnswer(a.cardId, a.pending);
+      } catch {
+        // canvas apagado: nada a gravar
+      }
+      a.pending = '';
+    }
   }
 
   ask(input: AskInput): { cardId: string; columnId: string } {
@@ -122,9 +137,9 @@ export class StreamManager {
       }
       this.queue.splice(i, 1);
       busyColumns.add(card.columnId);
-      const a: Active = { cardId: card.id, columnId: card.columnId, controller: new AbortController() };
+      const a: Active = { cardId: card.id, columnId: card.columnId, controller: new AbortController(), pending: '' };
       this.active.set(card.id, a);
-      void this.run(card, a.controller.signal).finally(() => {
+      void this.run(card, a).finally(() => {
         this.active.delete(card.id);
         this.pump();
       });
@@ -140,16 +155,16 @@ export class StreamManager {
     return buildContext(cards, columns, card.parentId, card.question, quote);
   }
 
-  private async run(card: CardRow, signal: AbortSignal) {
+  private async run(card: CardRow, a: Active) {
+    const signal = a.controller.signal;
     const base = { cardId: card.id, canvasId: card.canvasId };
     this.repo.setStatus(card.id, 'streaming');
     this.bus.emit({ ...base, kind: 'status', status: 'streaming' });
 
-    let pending = '';
     const flush = () => {
-      if (pending) {
-        this.repo.appendAnswer(card.id, pending);
-        pending = '';
+      if (a.pending) {
+        this.repo.appendAnswer(card.id, a.pending);
+        a.pending = '';
       }
     };
     const timer = setInterval(flush, this.flushMs);
@@ -159,7 +174,7 @@ export class StreamManager {
       for await (const ev of this.provider.stream({ messages, model: card.model, signal })) {
         if (signal.aborted) break;
         if (ev.type === 'delta') {
-          pending += ev.text;
+          a.pending += ev.text;
           this.bus.emit({ ...base, kind: 'delta', text: ev.text });
         } else if (ev.type === 'done') {
           final = { status: 'done' };

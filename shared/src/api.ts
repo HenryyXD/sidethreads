@@ -60,11 +60,14 @@ export interface CanvasGraph {
   canvas: CanvasRow;
   columns: ColumnRow[];
   cards: CardRow[];
+  /** Último seq de evento já refletido neste retrato (eventos com seq maior ainda não estão nele). */
+  eventSeq?: number;
 }
 
 export type ErrorKind = 'not-installed' | 'not-logged-in' | 'rate-limited' | 'api-key-env' | 'unknown';
 
-export type CardEvent = { cardId: string; canvasId: string } & (
+/** seq: número crescente dado pelo servidor; serve para casar eventos com o retrato do graph. */
+export type CardEvent = { seq?: number; cardId: string; canvasId: string } & (
   | { kind: 'status'; status: CardStatus; errorText?: string; errorKind?: ErrorKind }
   | { kind: 'delta'; text: string }
 );

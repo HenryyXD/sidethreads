@@ -36,7 +36,7 @@ const askBody = {
   },
 } as const;
 
-export async function canvasRoutes(api: FastifyInstance, { repo, manager }: AppDeps) {
+export async function canvasRoutes(api: FastifyInstance, { repo, manager, bus }: AppDeps) {
   api.get<{ Params: IdParams }>('/projects/:id/canvases', { schema: { params: idParams } }, async (req) => {
     if (!repo.getProject(req.params.id)) throw new NotFoundError();
     return repo.listCanvases(req.params.id);
@@ -69,9 +69,11 @@ export async function canvasRoutes(api: FastifyInstance, { repo, manager }: AppD
   });
 
   api.get<{ Params: IdParams }>('/canvases/:id/graph', { schema: { params: idParams } }, async (req) => {
+    // Grava o texto pendente e lê o banco no mesmo tique: o retrato reflete exatamente os eventos até eventSeq.
+    manager.flushPending();
     const g = repo.getCanvasGraph(req.params.id);
     if (!g) throw new NotFoundError();
-    return g;
+    return { ...g, eventSeq: bus.lastSeq };
   });
 
   api.put<{ Params: IdParams; Body: Viewport }>(

@@ -80,24 +80,38 @@ export function lastCanvasId(): string | null {
   }
 }
 
+// Eventos que chegam enquanto alguma recarga do grafo está a caminho: são reaplicados sobre o retrato
+// (só os com seq maior que o dele), para não perder texto nem voltar um card para "streaming".
+let inflight = 0;
+let buffered: CardEvent[] = [];
+
 export async function reloadGraph(canvasId: string) {
+  inflight++;
   try {
     const g = await api.graph(canvasId);
-    if (s().activeCanvasId === canvasId) s().setGraph(g);
+    if (s().activeCanvasId !== canvasId) return;
+    const cur = s().graph;
+    // Um retrato mais velho que o já aplicado (recargas que se cruzaram) é descartado.
+    if (cur?.canvas.id === canvasId && cur.eventSeq !== undefined && g.eventSeq !== undefined && g.eventSeq < cur.eventSeq) return;
+    if (s().applySnapshot(g, buffered)) void reloadGraph(canvasId);
   } catch {
     if (s().activeCanvasId === canvasId) openCanvas(null);
+  } finally {
+    inflight--;
+    if (inflight === 0) buffered = [];
   }
 }
 
 let reloading: Promise<void> | null = null;
 
-/** Evento SSE: aplica no card; se o card ainda não está no grafo (criado em outro lugar), recarrega o grafo uma vez. */
+/** Evento SSE: aplica no card; se o card ainda não está no grafo (criado em outro lugar), recarrega o grafo. */
 export function onCardEvent(e: CardEvent) {
   const g = s().graph;
   if (!g || g.canvas.id !== e.canvasId) return;
+  if (inflight > 0) buffered.push(e);
   if (g.cards.some((c) => c.id === e.cardId)) {
     s().applyCardEvent(e);
     return;
   }
-  if (!reloading) reloading = reloadGraph(e.canvasId).finally(() => (reloading = null));
+  if (inflight === 0 && !reloading) reloading = reloadGraph(e.canvasId).finally(() => (reloading = null));
 }

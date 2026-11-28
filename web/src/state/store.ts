@@ -25,6 +25,8 @@ export interface AppState {
   patchCanvas(c: CanvasRow): void;
   patchCard(id: string, patch: Partial<CardRow>): void;
   applyCardEvent(e: CardEvent): void;
+  /** Troca o grafo por um retrato do servidor e reaplica os eventos posteriores a ele. true = algum evento é de card que o retrato não tem. */
+  applySnapshot(g: CanvasGraph, events: CardEvent[]): boolean;
 }
 
 export function createAppStore() {
@@ -66,6 +68,7 @@ export function createAppStore() {
     applyCardEvent: (e) => {
       const g = get().graph;
       if (!g || g.canvas.id !== e.canvasId) return;
+      if (e.seq !== undefined && g.eventSeq !== undefined && e.seq <= g.eventSeq) return; // o retrato já contém
       const i = g.cards.findIndex((c) => c.id === e.cardId);
       if (i < 0) return;
       const prev = g.cards[i]!;
@@ -84,6 +87,21 @@ export function createAppStore() {
       } else {
         set({ graph: { ...g, cards } });
       }
+    },
+
+    applySnapshot: (g, events) => {
+      set({ graph: g });
+      let unknown = false;
+      for (const e of events) {
+        if (e.canvasId !== g.canvas.id) continue;
+        if (e.seq !== undefined && g.eventSeq !== undefined && e.seq <= g.eventSeq) continue;
+        if (!get().graph!.cards.some((c) => c.id === e.cardId)) {
+          unknown = true;
+          continue;
+        }
+        get().applyCardEvent(e);
+      }
+      return unknown;
     },
   }));
 }

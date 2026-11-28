@@ -49,3 +49,31 @@ describe('applyCardEvent', () => {
     expect(store.getState().graph!.cards[1]).toBe(before!.cards[1]);
   });
 });
+
+describe('applySnapshot (revisão final #1)', () => {
+  it('reaplica só os eventos posteriores ao snapshot, inclusive o done', () => {
+    const snap = { ...graph([card('a', { status: 'streaming', answer: 'Olá' })]), eventSeq: 5 };
+    const unknown = store.getState().applySnapshot(snap, [
+      { seq: 4, cardId: 'a', canvasId: 'C', kind: 'delta', text: 'Ol' },
+      { seq: 5, cardId: 'a', canvasId: 'C', kind: 'delta', text: 'á' },
+      { seq: 6, cardId: 'a', canvasId: 'C', kind: 'delta', text: ' mundo' },
+      { seq: 7, cardId: 'a', canvasId: 'C', kind: 'status', status: 'done' },
+    ]);
+    expect(unknown).toBe(false);
+    expect(store.getState().graph!.cards[0]).toMatchObject({ answer: 'Olá mundo', status: 'done' });
+  });
+
+  it('evento direto que o snapshot já contém é ignorado', () => {
+    store.getState().applySnapshot({ ...graph([card('a', { status: 'streaming', answer: 'Olá' })]), eventSeq: 5 }, []);
+    store.getState().applyCardEvent({ seq: 5, cardId: 'a', canvasId: 'C', kind: 'delta', text: 'á' });
+    store.getState().applyCardEvent({ seq: 6, cardId: 'a', canvasId: 'C', kind: 'delta', text: '!' });
+    expect(store.getState().graph!.cards[0]!.answer).toBe('Olá!');
+  });
+
+  it('avisa quando um evento posterior é de um card que o snapshot não tem', () => {
+    const unknown = store.getState().applySnapshot({ ...graph([card('a')]), eventSeq: 2 }, [
+      { seq: 3, cardId: 'novo', canvasId: 'C', kind: 'status', status: 'queued' },
+    ]);
+    expect(unknown).toBe(true);
+  });
+});

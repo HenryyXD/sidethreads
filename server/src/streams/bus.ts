@@ -6,6 +6,12 @@ type Listener = (e: CardEvent) => void;
 
 export class EventBus {
   private listeners = new Map<string, Set<Listener>>();
+  private seq = 0;
+
+  /** seq do último evento emitido (o graph servido agora já reflete todos até ele). */
+  get lastSeq(): number {
+    return this.seq;
+  }
 
   subscribe(canvasId: string, fn: Listener): () => void {
     let set = this.listeners.get(canvasId);
@@ -17,7 +23,8 @@ export class EventBus {
     };
   }
 
-  emit(e: CardEvent): void {
+  emit(event: CardEvent): void {
+    const e: CardEvent = { ...event, seq: ++this.seq };
     for (const fn of [...(this.listeners.get(e.canvasId) ?? [])]) {
       try {
         fn(e);
