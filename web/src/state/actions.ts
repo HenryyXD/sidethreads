@@ -1,4 +1,5 @@
 import { api } from '../api/client.ts';
+import type { CardEvent } from '@sidethreads/shared';
 import { appStore } from './store.ts';
 
 const LAST_CANVAS = 'sidethreads.lastCanvas';
@@ -86,4 +87,17 @@ export async function reloadGraph(canvasId: string) {
   } catch {
     if (s().activeCanvasId === canvasId) openCanvas(null);
   }
+}
+
+let reloading: Promise<void> | null = null;
+
+/** Evento SSE: aplica no card; se o card ainda não está no grafo (criado em outro lugar), recarrega o grafo uma vez. */
+export function onCardEvent(e: CardEvent) {
+  const g = s().graph;
+  if (!g || g.canvas.id !== e.canvasId) return;
+  if (g.cards.some((c) => c.id === e.cardId)) {
+    s().applyCardEvent(e);
+    return;
+  }
+  if (!reloading) reloading = reloadGraph(e.canvasId).finally(() => (reloading = null));
 }

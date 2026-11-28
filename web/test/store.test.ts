@@ -31,6 +31,7 @@ describe('applyCardEvent', () => {
   it('status atualiza o card e o erro', () => {
     store.getState().applyCardEvent({ cardId: 'a', canvasId: 'C', kind: 'status', status: 'error', errorText: 'Not logged in', errorKind: 'not-logged-in' });
     expect(store.getState().graph!.cards[0]).toMatchObject({ status: 'error', errorText: 'Not logged in' });
+    expect(store.getState().errorKinds['a']).toBe('not-logged-in');
   });
 
   it('voltar para queued (retry) zera resposta e erro', () => {

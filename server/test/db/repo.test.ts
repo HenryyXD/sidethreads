@@ -171,6 +171,10 @@ describe('persistência em disco', () => {
     const g = r2.getCanvasGraph(canvasId)!;
     expect(g.cards[0]).toMatchObject({ x: 120.5, y: -40, pinned: true });
     expect(g.canvas.viewport).toEqual({ x: 1, y: 2, zoom: 1.25 });
+    // posição automática (colocação na criação) não fixa o card
+    const c2 = r2.insertCard({ canvasId, columnId: main.id, parentId: card.id, question: 'q2', model: 'm', status: 'done' });
+    r2.setCardPosition(c2.id, 0, 400, false);
+    expect(r2.getCard(c2.id)).toMatchObject({ x: 0, y: 400, pinned: false });
     r2.db.close();
   });
 

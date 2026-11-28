@@ -1,4 +1,4 @@
-import type { CanvasGraph, CanvasRow, CardEvent, CardRow, Health, ProjectRow } from '@sidethreads/shared';
+import type { CanvasGraph, CanvasRow, CardEvent, CardRow, ErrorKind, Health, ProjectRow } from '@sidethreads/shared';
 import { createStore, useStore } from 'zustand';
 
 export interface AppState {
@@ -12,6 +12,8 @@ export interface AppState {
   quote: { cardId: string; text: string } | null;
   /** null = ainda não consultado; 'offline' = servidor fora do ar. */
   health: Health | 'offline' | null;
+  /** Tipo do último erro de cada card (só chega pelo SSE; não é salvo no banco). */
+  errorKinds: Record<string, ErrorKind>;
 
   setProjects(p: ProjectRow[]): void;
   setCanvases(projectId: string, list: CanvasRow[]): void;
@@ -34,6 +36,7 @@ export function createAppStore() {
     selectedCardId: null,
     quote: null,
     health: null,
+    errorKinds: {},
 
     setProjects: (projects) => set({ projects }),
     setCanvases: (projectId, list) => set((s) => ({ canvases: { ...s.canvases, [projectId]: list } })),
@@ -76,7 +79,11 @@ export function createAppStore() {
       }
       const cards = g.cards.slice();
       cards[i] = next;
-      set({ graph: { ...g, cards } });
+      if (e.kind === 'status' && e.status === 'error' && e.errorKind) {
+        set({ graph: { ...g, cards }, errorKinds: { ...get().errorKinds, [e.cardId]: e.errorKind } });
+      } else {
+        set({ graph: { ...g, cards } });
+      }
     },
   }));
 }

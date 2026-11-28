@@ -83,6 +83,8 @@ describe('perguntas', () => {
     expect(g.cards[0]).toMatchObject({ id: r.body.cardId, question: 'Explique a ação do coração 💡' });
     expect((await json('PUT', `/api/cards/${r.body.cardId}/position`, { x: 5, y: 6 })).status).toBe(204);
     expect((await json('GET', `/api/canvases/${c.id}/graph`)).body.cards[0]).toMatchObject({ x: 5, y: 6, pinned: true });
+    expect((await json('PUT', `/api/cards/${r.body.cardId}/position`, { x: 7, y: 8, pinned: false })).status).toBe(204);
+    expect((await json('GET', `/api/canvases/${c.id}/graph`)).body.cards[0]).toMatchObject({ x: 7, y: 8, pinned: false });
   });
 
   it('ask no mesmo card em streaming → 409; stop e retry', async () => {

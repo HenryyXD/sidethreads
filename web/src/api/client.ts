@@ -53,7 +53,8 @@ export const api = {
   saveViewport: (id: string, v: Viewport) => request<void>('PUT', `/canvases/${enc(id)}/viewport`, v),
   ask: (canvasId: string, body: AskBody) => request<{ cardId: string; columnId: string }>('POST', `/canvases/${enc(canvasId)}/ask`, body),
 
-  setCardPosition: (id: string, x: number, y: number) => request<void>('PUT', `/cards/${enc(id)}/position`, { x, y }),
+  setCardPosition: (id: string, x: number, y: number, pinned = true) =>
+    request<void>('PUT', `/cards/${enc(id)}/position`, { x, y, pinned }),
   stop: (id: string) => request<void>('POST', `/cards/${enc(id)}/stop`),
   retry: (id: string) => request<void>('POST', `/cards/${enc(id)}/retry`),
 };

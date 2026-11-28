@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { subscribeCanvas } from './api/events.ts';
+import { Canvas } from './canvas/Canvas.tsx';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog.tsx';
 import { HealthBanner } from './components/HealthBanner.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
@@ -26,7 +27,7 @@ export function App() {
   useEffect(() => {
     if (!activeCanvasId) return;
     const id = activeCanvasId;
-    return subscribeCanvas(id, (e) => appStore.getState().applyCardEvent(e), {
+    return subscribeCanvas(id, actions.onCardEvent, {
       onOpen: () => {
         void actions.reloadGraph(id);
         if (appStore.getState().health === 'offline') void actions.loadHealth();
@@ -58,7 +59,7 @@ export function App() {
           <ThemeToggle />
         </header>
         <HealthBanner />
-        {activeCanvasId ? <div className="viewport" /> : <div className="empty-state">{t('canvas.noCanvas')}</div>}
+        {activeCanvasId ? <Canvas /> : <div className="empty-state">{t('canvas.noCanvas')}</div>}
       </main>
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </div>

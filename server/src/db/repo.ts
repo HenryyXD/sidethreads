@@ -165,8 +165,9 @@ export class Repo {
     const r = this.get('SELECT * FROM cards WHERE id = ?', id);
     return r ? card(r) : null;
   }
-  setCardPosition(id: string, x: number, y: number): boolean {
-    return this.run('UPDATE cards SET x = ?, y = ?, pinned = 1 WHERE id = ?', x, y, id) > 0;
+  /** pinned=true quando o usuário arrastou; false na colocação automática da criação. */
+  setCardPosition(id: string, x: number, y: number, pinned = true): boolean {
+    return this.run('UPDATE cards SET x = ?, y = ?, pinned = ? WHERE id = ?', x, y, pinned ? 1 : 0, id) > 0;
   }
 
   private lastCardId(columnId: string): string | null {
