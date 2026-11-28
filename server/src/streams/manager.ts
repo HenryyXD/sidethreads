@@ -1,0 +1,184 @@
+import { buildContext, type CardNode, type ColumnInfo } from '@sidethreads/shared';
+import type { CardRow, Repo } from '../db/repo.ts';
+import type { ModelProvider, ProviderErrorKind } from '../provider/types.ts';
+import type { EventBus } from './bus.ts';
+
+export class BusyColumnError extends Error {
+  constructor() {
+    super('a coluna ainda está respondendo');
+    this.name = 'BusyColumnError';
+  }
+}
+
+export class CardNotFoundError extends Error {
+  constructor(what = 'card not found') {
+    super(what);
+    this.name = 'CardNotFoundError';
+  }
+}
+
+export interface AskInput {
+  canvasId: string;
+  fromCardId: string | null;
+  question: string;
+  quote: string | null;
+}
+
+interface Active {
+  cardId: string;
+  columnId: string;
+  controller: AbortController;
+}
+
+const isBusy = (c: CardRow | null) => !!c && (c.status === 'queued' || c.status === 'streaming');
+
+export class StreamManager {
+  private queue: string[] = [];
+  private active = new Map<string, Active>(); // por cardId
+  private maxGlobal: number;
+  private flushMs: number;
+
+  constructor(
+    private repo: Repo,
+    private provider: ModelProvider,
+    private bus: EventBus,
+    opts: { maxGlobal?: number; flushMs?: number } = {},
+  ) {
+    this.maxGlobal = opts.maxGlobal ?? 3;
+    this.flushMs = opts.flushMs ?? 500;
+  }
+
+  activeCount(): number {
+    return this.active.size;
+  }
+
+  ask(input: AskInput): { cardId: string; columnId: string } {
+    const canvas = this.repo.getCanvas(input.canvasId);
+    if (!canvas) throw new CardNotFoundError('canvas not found');
+    if (input.fromCardId !== null) {
+      const from = this.repo.getCard(input.fromCardId);
+      if (!from || from.canvasId !== input.canvasId) throw new CardNotFoundError();
+      if (isBusy(from)) throw new BusyColumnError();
+    } else {
+      const main = this.repo.getCanvasGraph(input.canvasId)!.columns.find((c) => c.anchorCardId === null);
+      const last = main ? this.repo.getCanvasGraph(input.canvasId)!.cards.filter((c) => c.columnId === main.id).at(-1) : undefined;
+      if (last && isBusy(last)) throw new BusyColumnError();
+    }
+    const target = this.repo.resolveAsk(input.canvasId, input.fromCardId, input.quote);
+    const card = this.repo.insertCard({
+      canvasId: input.canvasId,
+      columnId: target.columnId,
+      parentId: target.parentId,
+      question: input.question,
+      model: canvas.model,
+      status: 'queued',
+    });
+    this.enqueue(card);
+    return { cardId: card.id, columnId: card.columnId };
+  }
+
+  stop(cardId: string): void {
+    const running = this.active.get(cardId);
+    if (running) {
+      running.controller.abort();
+      return;
+    }
+    const i = this.queue.indexOf(cardId);
+    if (i >= 0) {
+      this.queue.splice(i, 1);
+      const card = this.repo.getCard(cardId);
+      this.repo.setStatus(cardId, 'stopped');
+      if (card) this.bus.emit({ cardId, canvasId: card.canvasId, kind: 'status', status: 'stopped' });
+    }
+  }
+
+  retry(cardId: string): void {
+    const card = this.repo.getCard(cardId);
+    if (!card) throw new CardNotFoundError();
+    if (card.status !== 'error' && card.status !== 'stopped') throw new BusyColumnError();
+    this.repo.resetForRetry(cardId);
+    this.enqueue(this.repo.getCard(cardId)!);
+  }
+
+  private enqueue(card: CardRow) {
+    this.queue.push(card.id);
+    this.bus.emit({ cardId: card.id, canvasId: card.canvasId, kind: 'status', status: 'queued' });
+    this.pump();
+  }
+
+  private pump() {
+    const busyColumns = new Set([...this.active.values()].map((a) => a.columnId));
+    for (let i = 0; i < this.queue.length && this.active.size < this.maxGlobal; ) {
+      const card = this.repo.getCard(this.queue[i]!);
+      if (!card) {
+        this.queue.splice(i, 1);
+        continue;
+      }
+      if (busyColumns.has(card.columnId)) {
+        i++;
+        continue;
+      }
+      this.queue.splice(i, 1);
+      busyColumns.add(card.columnId);
+      const a: Active = { cardId: card.id, columnId: card.columnId, controller: new AbortController() };
+      this.active.set(card.id, a);
+      void this.run(card, a.controller.signal).finally(() => {
+        this.active.delete(card.id);
+        this.pump();
+      });
+    }
+  }
+
+  private contextFor(card: CardRow) {
+    const g = this.repo.getCanvasGraph(card.canvasId)!;
+    const cards = new Map<string, CardNode>(g.cards.filter((c) => c.id !== card.id).map((c) => [c.id, c]));
+    const columns = new Map<string, ColumnInfo>(g.columns.map((c) => [c.id, c]));
+    const col = columns.get(card.columnId);
+    const quote = col?.quoteText && card.parentId === col.anchorCardId ? col.quoteText : null;
+    return buildContext(cards, columns, card.parentId, card.question, quote);
+  }
+
+  private async run(card: CardRow, signal: AbortSignal) {
+    const base = { cardId: card.id, canvasId: card.canvasId };
+    this.repo.setStatus(card.id, 'streaming');
+    this.bus.emit({ ...base, kind: 'status', status: 'streaming' });
+
+    let pending = '';
+    const flush = () => {
+      if (pending) {
+        this.repo.appendAnswer(card.id, pending);
+        pending = '';
+      }
+    };
+    const timer = setInterval(flush, this.flushMs);
+    let final: { status: 'done' | 'stopped' | 'error'; errorText?: string; errorKind?: ProviderErrorKind } = { status: 'error', errorText: 'o stream terminou sem resposta' };
+    try {
+      const messages = this.contextFor(card);
+      for await (const ev of this.provider.stream({ messages, model: card.model, signal })) {
+        if (signal.aborted) break;
+        if (ev.type === 'delta') {
+          pending += ev.text;
+          this.bus.emit({ ...base, kind: 'delta', text: ev.text });
+        } else if (ev.type === 'done') {
+          final = { status: 'done' };
+          break;
+        } else if (ev.type === 'error') {
+          final = { status: 'error', errorText: ev.message, errorKind: ev.kind };
+          break;
+        }
+      }
+    } catch (e) {
+      final = { status: 'error', errorText: e instanceof Error ? e.message : String(e), errorKind: 'unknown' };
+    } finally {
+      clearInterval(timer);
+    }
+    if (signal.aborted) final = { status: 'stopped' };
+    try {
+      flush();
+      this.repo.setStatus(card.id, final.status, final.errorText ?? null);
+    } catch {
+      // canvas apagado durante o stream: nada a gravar
+    }
+    this.bus.emit({ ...base, kind: 'status', ...final });
+  }
+}

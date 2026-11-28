@@ -275,6 +275,10 @@ export class Repo {
   setStatus(id: string, status: CardStatus, errorText: string | null = null): void {
     this.run('UPDATE cards SET status = ?, error_text = ? WHERE id = ?', status, errorText, id);
   }
+  /** Zera a resposta e devolve o card para a fila (Tentar de novo). */
+  resetForRetry(id: string): void {
+    this.run("UPDATE cards SET answer = '', error_text = NULL, status = 'queued' WHERE id = ?", id);
+  }
   /** Ao subir o servidor: nada está rodando, então streaming/queued viram stopped. */
   markInterruptedOnBoot(): number {
     return this.run("UPDATE cards SET status = 'stopped' WHERE status IN ('streaming','queued')");
