@@ -1,0 +1,175 @@
+import type { FastifyInstance } from 'fastify';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildApp } from '../../src/app.ts';
+import { serverConfig } from '../../src/config.ts';
+import { openDb } from '../../src/db/open.ts';
+import { Repo } from '../../src/db/repo.ts';
+import { buildChildEnv } from '../../src/provider/cliArgs.ts';
+import { EventBus } from '../../src/streams/bus.ts';
+import { StreamManager } from '../../src/streams/manager.ts';
+import { FakeProvider } from '../helpers/fakeProvider.ts';
+
+let app: FastifyInstance;
+let repo: Repo;
+let provider: FakeProvider;
+
+function make(removedEnv: string[] = []) {
+  repo = new Repo(openDb(':memory:'));
+  provider = new FakeProvider();
+  const bus = new EventBus();
+  const manager = new StreamManager(repo, provider, bus, { flushMs: 10 });
+  return buildApp({
+    repo,
+    manager,
+    bus,
+    health: async () => ({ cli: { path: 'C:\\x\\claude.exe', version: '2.1.332' }, removedEnv, dataDir: 'D:\\dados' }),
+  });
+}
+
+beforeEach(() => {
+  app = make();
+});
+afterEach(() => app.close());
+
+const json = async (method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, payload?: object) => {
+  const r = await app.inject({ method, url, payload, headers: { host: '127.0.0.1:4317' } });
+  return { status: r.statusCode, body: r.body ? r.json() : null };
+};
+
+async function newCanvas() {
+  const p = (await json('POST', '/api/projects', { name: 'Física' })).body;
+  const c = (await json('POST', `/api/projects/${p.id}/canvases`, { name: 'Céu' })).body;
+  return { p, c };
+}
+
+describe('projetos e canvas', () => {
+  it('CRUD de projeto', async () => {
+    const created = await json('POST', '/api/projects', { name: 'Física' });
+    expect(created.status).toBe(201);
+    expect((await json('GET', '/api/projects')).body.map((p: { name: string }) => p.name)).toEqual(['Física']);
+    expect((await json('PATCH', `/api/projects/${created.body.id}`, { name: 'Óptica' })).status).toBe(200);
+    expect((await json('GET', '/api/projects')).body[0].name).toBe('Óptica');
+    expect((await json('DELETE', `/api/projects/${created.body.id}`)).status).toBe(204);
+    expect((await json('GET', '/api/projects')).body).toEqual([]);
+    expect((await json('DELETE', `/api/projects/${created.body.id}`)).status).toBe(404);
+  });
+
+  it('valida o corpo', async () => {
+    expect((await json('POST', '/api/projects', {})).status).toBe(400);
+    expect((await json('POST', '/api/projects', { name: '' })).status).toBe(400);
+  });
+
+  it('CRUD de canvas, modelo, viewport e posição', async () => {
+    const { p, c } = await newCanvas();
+    expect((await json('GET', `/api/projects/${p.id}/canvases`)).body).toHaveLength(1);
+    expect((await json('PATCH', `/api/canvases/${c.id}`, { name: 'Rayleigh', model: 'haiku' })).status).toBe(200);
+    expect((await json('PATCH', `/api/canvases/${c.id}`, { model: '--bare' })).status).toBe(400);
+    expect((await json('PUT', `/api/canvases/${c.id}/viewport`, { x: 1, y: 2, zoom: 0.5 })).status).toBe(204);
+    const g = (await json('GET', `/api/canvases/${c.id}/graph`)).body;
+    expect(g.canvas).toMatchObject({ name: 'Rayleigh', model: 'haiku', viewport: { x: 1, y: 2, zoom: 0.5 } });
+    expect(g.columns).toHaveLength(1);
+    expect((await json('GET', '/api/canvases/nada/graph')).status).toBe(404);
+    expect((await json('DELETE', `/api/canvases/${c.id}`)).status).toBe(204);
+  });
+});
+
+describe('perguntas', () => {
+  it('ask → 201 e o graph mostra o card; posição do card', async () => {
+    const { c } = await newCanvas();
+    const r = await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: null, question: 'Explique a ação do coração 💡', quote: null });
+    expect(r.status).toBe(201);
+    const g = (await json('GET', `/api/canvases/${c.id}/graph`)).body;
+    expect(g.cards).toHaveLength(1);
+    expect(g.cards[0]).toMatchObject({ id: r.body.cardId, question: 'Explique a ação do coração 💡' });
+    expect((await json('PUT', `/api/cards/${r.body.cardId}/position`, { x: 5, y: 6 })).status).toBe(204);
+    expect((await json('GET', `/api/canvases/${c.id}/graph`)).body.cards[0]).toMatchObject({ x: 5, y: 6, pinned: true });
+  });
+
+  it('ask no mesmo card em streaming → 409; stop e retry', async () => {
+    const { c } = await newCanvas();
+    const a = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: null, question: 'a', quote: null })).body;
+    await vi.waitFor(() => expect(repo.getCard(a.cardId)!.status).toBe('streaming'));
+    expect((await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: a.cardId, question: 'b', quote: null })).status).toBe(409);
+    expect((await json('POST', `/api/cards/${a.cardId}/retry`)).status).toBe(409);
+    expect((await json('POST', `/api/cards/${a.cardId}/stop`)).status).toBe(204);
+    await vi.waitFor(() => expect(repo.getCard(a.cardId)!.status).toBe('stopped'));
+    provider.auto = [{ type: 'delta', text: 'ok' }, { type: 'done' }];
+    expect((await json('POST', `/api/cards/${a.cardId}/retry`)).status).toBe(204);
+    await vi.waitFor(() => expect(repo.getCard(a.cardId)!.status).toBe('done'));
+  });
+
+  it('ask valida pergunta e card de origem', async () => {
+    const { c } = await newCanvas();
+    expect((await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: null, question: '   ', quote: null })).status).toBe(400);
+    expect((await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: 'nada', question: 'x', quote: null })).status).toBe(404);
+    expect((await json('POST', '/api/canvases/nada/ask', { fromCardId: null, question: 'x', quote: null })).status).toBe(404);
+  });
+});
+
+describe('SSE', () => {
+  it('entrega status e delta', async () => {
+    const { c } = await newCanvas();
+    await app.listen({ host: '127.0.0.1', port: 0 });
+    const addr = app.server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const ctrl = new AbortController();
+    const res = await fetch(`http://127.0.0.1:${port}/api/canvases/${c.id}/events`, { signal: ctrl.signal });
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+    const reader = res.body!.getReader();
+    const dec = new TextDecoder();
+    let text = '';
+    const readUntil = async (pred: () => boolean) => {
+      while (!pred()) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        text += dec.decode(value, { stream: true });
+      }
+    };
+    await readUntil(() => text.includes(': conectado'));
+    provider.auto = [{ type: 'delta', text: 'Olá 💡' }, { type: 'done' }];
+    await fetch(`http://127.0.0.1:${port}/api/canvases/${c.id}/ask`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ fromCardId: null, question: 'oi', quote: null }),
+    });
+    await readUntil(() => text.includes('"status":"done"'));
+    ctrl.abort();
+    const events = text.split('\n\n').filter((b) => b.startsWith('event: card')).map((b) => JSON.parse(b.split('\ndata: ')[1]!));
+    expect(events.map((e) => (e.kind === 'status' ? e.status : `delta:${e.text}`))).toEqual(['queued', 'streaming', 'delta:Olá 💡', 'done']);
+  });
+});
+
+describe('health e segurança', () => {
+  it('/health reporta removedEnv quando há ANTHROPIC_API_KEY', async () => {
+    await app.close();
+    app = make(buildChildEnv({ ANTHROPIC_API_KEY: 'x', PATH: 'p' }).removed);
+    const h = await json('GET', '/api/health');
+    expect(h.body).toEqual({ cli: { path: 'C:\\x\\claude.exe', version: '2.1.332' }, removedEnv: ['ANTHROPIC_API_KEY'], dataDir: 'D:\\dados' });
+  });
+
+  it('recusa Host de fora (DNS rebinding) e Origin de outro site', async () => {
+    const evil = await app.inject({ method: 'GET', url: '/api/projects', headers: { host: 'evil.example:4317' } });
+    expect(evil.statusCode).toBe(403);
+    const csrf = await app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      payload: { name: 'x' },
+      headers: { host: '127.0.0.1:4317', origin: 'https://evil.example' },
+    });
+    expect(csrf.statusCode).toBe(403);
+    const ok = await app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      payload: { name: 'x' },
+      headers: { host: 'localhost:5173', origin: 'http://localhost:5173' },
+    });
+    expect(ok.statusCode).toBe(201);
+  });
+
+  it('serverConfig só aceita 127.0.0.1', () => {
+    expect(serverConfig({})).toEqual({ host: '127.0.0.1', port: 4317 });
+    expect(serverConfig({ SIDETHREADS_PORT: '5000' })).toEqual({ host: '127.0.0.1', port: 5000 });
+    expect(() => serverConfig({ SIDETHREADS_HOST: '0.0.0.0' })).toThrow(/127\.0\.0\.1/);
+    expect(() => serverConfig({ SIDETHREADS_PORT: 'abc' })).toThrow();
+  });
+});
