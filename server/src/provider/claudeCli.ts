@@ -1,0 +1,163 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { createInterface } from 'node:readline';
+import { buildChildEnv, buildCliArgs } from './cliArgs.ts';
+import { locateCli, type CliLocation } from './locateCli.ts';
+import { formatPrompt } from './promptFormat.ts';
+import { classifyError, parseStreamLine } from './streamEvents.ts';
+import type { ModelProvider, ProviderEvent, StreamRequest } from './types.ts';
+
+/** Variáveis de API key encontradas no ambiente do servidor ao subir (a UI avisa). */
+export const removedEnvAtBoot: string[] = buildChildEnv(process.env).removed;
+
+export function killTree(child: ChildProcess): void {
+  if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
+  if (process.platform === 'win32') {
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => {});
+  } else {
+    try {
+      process.kill(-child.pid, 'SIGTERM');
+    } catch {
+      child.kill('SIGTERM');
+    }
+  }
+}
+
+type Item = ProviderEvent | { type: 'exit'; code: number | null; spawnError?: string };
+
+/** Fila assíncrona simples para transformar callbacks em AsyncIterable. */
+class Channel<T> {
+  private items: T[] = [];
+  private waiters: ((r: IteratorResult<T, undefined>) => void)[] = [];
+  private closed = false;
+  push(item: T) {
+    if (this.closed) return;
+    const w = this.waiters.shift();
+    if (w) w({ value: item, done: false });
+    else this.items.push(item);
+  }
+  close() {
+    this.closed = true;
+    for (const w of this.waiters.splice(0)) w({ value: undefined, done: true });
+  }
+  next(): Promise<IteratorResult<T, undefined>> {
+    if (this.items.length) return Promise.resolve({ value: this.items.shift()!, done: false });
+    if (this.closed) return Promise.resolve({ value: undefined, done: true });
+    return new Promise((r) => this.waiters.push(r));
+  }
+}
+
+export interface ClaudeCliOptions {
+  locate?: () => Promise<CliLocation | null>;
+  env?: NodeJS.ProcessEnv;
+}
+
+export class ClaudeCodeCliProvider implements ModelProvider {
+  readonly id = 'claude-code-cli';
+  private cli: Promise<CliLocation | null> | null = null;
+  constructor(private opts: ClaudeCliOptions = {}) {}
+
+  locate(): Promise<CliLocation | null> {
+    if (!this.cli) {
+      this.cli = (this.opts.locate ?? (() => locateCli(this.opts.env)))().then((c) => {
+        if (!c) this.cli = null; // tenta de novo na próxima pergunta
+        return c;
+      });
+    }
+    return this.cli;
+  }
+
+  async *stream(req: StreamRequest): AsyncIterable<ProviderEvent> {
+    const cli = await this.locate();
+    if (!cli) {
+      yield { type: 'error', kind: 'not-installed', message: 'Claude Code CLI não encontrado no PATH.' };
+      return;
+    }
+    const { systemAppend, stdin } = formatPrompt(req.messages);
+    // Pelo shim .cmd os argumentos passariam pelo cmd.exe: aí a instrução de formato vai no stdin.
+    const viaShim = cli.viaCmdShim;
+    const args = buildCliArgs(req.model, viaShim ? undefined : systemAppend || undefined);
+    const input = viaShim && systemAppend ? `${systemAppend}\n\n${stdin}` : stdin;
+    const { env } = buildChildEnv(this.opts.env ?? process.env);
+
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'sidethreads-'));
+    const [file, fullArgs]: [string, string[]] = viaShim
+      ? [env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', cli.path, ...args]]
+      : [cli.path, [...cli.prefixArgs, ...args]];
+    const child = spawn(file, fullArgs, {
+      cwd: tmp,
+      env,
+      shell: false,
+      windowsHide: true,
+      detached: process.platform !== 'win32',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    const chan = new Channel<Item>();
+    let stderr = '';
+    child.stderr!.setEncoding('utf8').on('data', (d: string) => {
+      if (stderr.length < 8000) stderr += d;
+    });
+    const rl = createInterface({ input: child.stdout!, crlfDelay: Infinity });
+    rl.on('line', (line) => {
+      for (const ev of parseStreamLine(line)) chan.push(ev);
+    });
+    const stdoutClosed = new Promise<void>((r) => rl.once('close', () => r()));
+    let exited = false;
+    child.on('error', (e) => {
+      exited = true;
+      chan.push({ type: 'exit', code: null, spawnError: e.message });
+      chan.close();
+    });
+    child.on('close', (code) => {
+      exited = true;
+      void stdoutClosed.then(() => {
+        chan.push({ type: 'exit', code });
+        chan.close();
+      });
+    });
+
+    const onAbort = () => killTree(child);
+    if (req.signal.aborted) onAbort();
+    else req.signal.addEventListener('abort', onAbort, { once: true });
+
+    child.stdin!.on('error', () => {});
+    child.stdin!.end(Buffer.from(input, 'utf8'));
+
+    let finished = false;
+    try {
+      for (;;) {
+        const { value, done } = await chan.next();
+        if (done) break;
+        if (value.type === 'exit') {
+          if (!finished && !req.signal.aborted) {
+            const msg = value.spawnError ?? (stderr.trim() || `o CLI saiu com código ${value.code} sem resposta`);
+            finished = true;
+            yield { type: 'error', kind: classifyError(msg), message: msg };
+          }
+          break;
+        }
+        if (finished || req.signal.aborted) continue;
+        if (value.type === 'meta' && value.authSource !== 'plan') {
+          finished = true;
+          killTree(child);
+          yield {
+            type: 'error',
+            kind: 'api-key-env',
+            message: `O CLI não está usando o login do plano (origem da chave: ${value.authSource}). A pergunta foi interrompida para não gerar cobrança de API.`,
+          };
+          continue;
+        }
+        if (value.type === 'done' || value.type === 'error') finished = true;
+        yield value;
+      }
+    } finally {
+      req.signal.removeEventListener('abort', onAbort);
+      if (!exited) killTree(child);
+      rl.close();
+      await rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
+    }
+  }
+}

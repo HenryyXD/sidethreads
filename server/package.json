@@ -1,0 +1,16 @@
+{
+  "name": "@sidethreads/server",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "spike": "tsx scripts/spike.ts"
+  },
+  "dependencies": {
+    "@sidethreads/shared": "*"
+  }
+}
