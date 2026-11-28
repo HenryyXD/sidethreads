@@ -55,9 +55,19 @@ export function resolveCmdShim(cmdPath: string, content: string): { path: string
   return null;
 }
 
-function run(file: string, args: string[]): Promise<string> {
+/**
+ * Linha de comando literal para `cmd.exe` rodar um shim .cmd (usar com `windowsVerbatimArguments`).
+ * Com /s o cmd tira só o primeiro e o último `"`; dentro, o caminho e os argumentos vazios ou com
+ * espaço/metacaracteres vão entre aspas. Os argumentos são flags fixas do app, nunca texto do usuário.
+ */
+export function cmdShimCommandLine(file: string, args: string[]): string {
+  const q = (a: string) => (a === '' || /[\s&|<>^()"]/.test(a) ? `"${a}"` : a);
+  return `/d /s /c "${[`"${file}"`, ...args.map(q)].join(' ')}"`;
+}
+
+function run(file: string, args: string[], verbatim = false): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(file, args, { windowsHide: true, timeout: 15000 }, (err, stdout) => (err ? reject(err) : resolve(stdout)));
+    execFile(file, args, { windowsHide: true, timeout: 15000, windowsVerbatimArguments: verbatim }, (err, stdout) => (err ? reject(err) : resolve(stdout)));
   });
 }
 
@@ -72,7 +82,7 @@ export async function locateCli(env: NodeJS.ProcessEnv = process.env): Promise<C
     }
     try {
       const out = loc.viaCmdShim
-        ? await run(env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', loc.path, '--version'])
+        ? await run(env.ComSpec ?? 'cmd.exe', [cmdShimCommandLine(loc.path, ['--version'])], true)
         : await run(loc.path, [...loc.prefixArgs, '--version']);
       return { ...loc, version: out.trim().split(/\s+/)[0] ?? '' };
     } catch {

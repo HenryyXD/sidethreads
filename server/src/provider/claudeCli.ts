@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { buildChildEnv, buildCliArgs } from './cliArgs.ts';
-import { locateCli, type CliLocation } from './locateCli.ts';
+import { cmdShimCommandLine, locateCli, type CliLocation } from './locateCli.ts';
 import { formatPrompt } from './promptFormat.ts';
 import { classifyError, parseStreamLine } from './streamEvents.ts';
 import type { ModelProvider, ProviderEvent, StreamRequest } from './types.ts';
@@ -83,11 +83,13 @@ export class ClaudeCodeCliProvider implements ModelProvider {
     const { env } = buildChildEnv(this.opts.env ?? process.env);
 
     const tmp = await mkdtemp(path.join(os.tmpdir(), 'sidethreads-'));
+    // Pelo cmd.exe a linha vai pronta e literal (windowsVerbatimArguments): assim um caminho com espaço funciona.
     const [file, fullArgs]: [string, string[]] = viaShim
-      ? [env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', cli.path, ...args]]
+      ? [env.ComSpec ?? 'cmd.exe', [cmdShimCommandLine(cli.path, args)]]
       : [cli.path, [...cli.prefixArgs, ...args]];
     const child = spawn(file, fullArgs, {
       cwd: tmp,
+      windowsVerbatimArguments: viaShim,
       env,
       shell: false,
       windowsHide: true,
@@ -127,6 +129,7 @@ export class ClaudeCodeCliProvider implements ModelProvider {
     child.stdin!.end(Buffer.from(input, 'utf8'));
 
     let finished = false;
+    let planOk = false; // só deixa passar texto depois que o CLI confirmou o login do plano
     try {
       for (;;) {
         const { value, done } = await chan.next();
@@ -140,13 +143,16 @@ export class ClaudeCodeCliProvider implements ModelProvider {
           break;
         }
         if (finished || req.signal.aborted) continue;
-        if (value.type === 'meta' && value.authSource !== 'plan') {
+        if (value.type === 'meta' && value.authSource === 'plan') planOk = true;
+        const unknownSource = !planOk && (value.type === 'delta' || value.type === 'done');
+        if ((value.type === 'meta' && value.authSource !== 'plan') || unknownSource) {
           finished = true;
           killTree(child);
+          const source = value.type === 'meta' ? value.authSource : 'desconhecida';
           yield {
             type: 'error',
             kind: 'api-key-env',
-            message: `O CLI não está usando o login do plano (origem da chave: ${value.authSource}). A pergunta foi interrompida para não gerar cobrança de API.`,
+            message: `O CLI não está usando o login do plano (origem da chave: ${source}). A pergunta foi interrompida para não gerar cobrança de API.`,
           };
           continue;
         }
