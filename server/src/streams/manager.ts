@@ -28,6 +28,7 @@ export interface AskInput {
 
 interface Active {
   cardId: string;
+  canvasId: string;
   columnId: string;
   controller: AbortController;
   /** Texto já emitido no bus e ainda não gravado no banco. */
@@ -109,6 +110,16 @@ export class StreamManager {
     }
   }
 
+  /** Para os streams e tira da fila os cards destes canvas (chamar antes de apagá-los). */
+  stopCanvases(canvasIds: string[]): void {
+    const ids = new Set(canvasIds);
+    this.queue = this.queue.filter((id) => {
+      const c = this.repo.getCard(id);
+      return !!c && !ids.has(c.canvasId);
+    });
+    for (const a of this.active.values()) if (ids.has(a.canvasId)) a.controller.abort();
+  }
+
   retry(cardId: string): void {
     const card = this.repo.getCard(cardId);
     if (!card) throw new CardNotFoundError();
@@ -137,7 +148,7 @@ export class StreamManager {
       }
       this.queue.splice(i, 1);
       busyColumns.add(card.columnId);
-      const a: Active = { cardId: card.id, columnId: card.columnId, controller: new AbortController(), pending: '' };
+      const a: Active = { cardId: card.id, canvasId: card.canvasId, columnId: card.columnId, controller: new AbortController(), pending: '' };
       this.active.set(card.id, a);
       void this.run(card, a).finally(() => {
         this.active.delete(card.id);

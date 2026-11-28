@@ -64,6 +64,7 @@ export async function canvasRoutes(api: FastifyInstance, { repo, manager, bus }:
   );
 
   api.delete<{ Params: IdParams }>('/canvases/:id', { schema: { params: idParams } }, async (req, reply) => {
+    manager.stopCanvases([req.params.id]);
     if (!repo.deleteCanvas(req.params.id)) throw new NotFoundError();
     return reply.code(204).send();
   });

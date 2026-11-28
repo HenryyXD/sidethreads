@@ -102,6 +102,26 @@ describe('perguntas', () => {
     await vi.waitFor(() => expect(repo.getCard(a.cardId)!.status).toBe('done'));
   });
 
+  it('apagar canvas para o stream dele (revisão final #3)', async () => {
+    const { c } = await newCanvas();
+    await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: null, question: 'a', quote: null });
+    await vi.waitFor(() => expect(provider.calls).toHaveLength(1));
+    expect((await json('DELETE', `/api/canvases/${c.id}`)).status).toBe(204);
+    expect(provider.calls[0]!.req.signal.aborted).toBe(true);
+  });
+
+  it('apagar projeto para os streams e tira da fila os cards dos canvas dele (revisão final #3)', async () => {
+    const p = (await json('POST', '/api/projects', { name: 'Física' })).body;
+    const cs = [];
+    for (const n of ['a', 'b', 'c', 'd']) cs.push((await json('POST', `/api/projects/${p.id}/canvases`, { name: n })).body);
+    for (const c of cs) await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: null, question: 'q', quote: null });
+    await vi.waitFor(() => expect(provider.calls).toHaveLength(3)); // o 4º fica na fila (limite global)
+    expect((await json('DELETE', `/api/projects/${p.id}`)).status).toBe(204);
+    expect(provider.calls.every((call) => call.req.signal.aborted)).toBe(true);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(provider.calls).toHaveLength(3); // o da fila não começou depois de apagado
+  });
+
   it('ask valida pergunta e card de origem', async () => {
     const { c } = await newCanvas();
     expect((await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: null, question: '   ', quote: null })).status).toBe(400);
