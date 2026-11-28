@@ -32,6 +32,7 @@ const askBody = {
     fromCardId: { type: ['string', 'null'], maxLength: 64 },
     question: { type: 'string', minLength: 1, maxLength: 100_000, pattern: '\\S' },
     quote: { type: ['string', 'null'], maxLength: 20_000 },
+    branch: { type: 'boolean' },
   },
 } as const;
 
@@ -82,7 +83,7 @@ export async function canvasRoutes(api: FastifyInstance, { repo, manager }: AppD
     },
   );
 
-  api.post<{ Params: IdParams; Body: { fromCardId?: string | null; question: string; quote?: string | null } }>(
+  api.post<{ Params: IdParams; Body: { fromCardId?: string | null; question: string; quote?: string | null; branch?: boolean } }>(
     '/canvases/:id/ask',
     { schema: { params: idParams, body: askBody } },
     async (req, reply) => {
@@ -91,6 +92,7 @@ export async function canvasRoutes(api: FastifyInstance, { repo, manager }: AppD
         fromCardId: req.body.fromCardId ?? null,
         question: req.body.question.trim(),
         quote: req.body.quote ?? null,
+        branch: req.body.branch === true,
       });
       return reply.code(201).send(r);
     },

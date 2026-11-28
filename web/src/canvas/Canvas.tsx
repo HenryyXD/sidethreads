@@ -17,6 +17,7 @@ import { FitIcon, MinusIcon, PlusIcon } from '../components/icons.tsx';
 import { useT } from '../i18n/index.ts';
 import { appStore, useApp } from '../state/store.ts';
 import { BranchEdge } from './BranchEdge.tsx';
+import { setRevealer } from './camera.ts';
 import { CardNode } from './CardNode.tsx';
 import { graphToFlow, type CardFlowNode } from './graphToFlow.ts';
 import { NewResponsePill } from './NewResponsePill.tsx';
@@ -97,6 +98,29 @@ function Flow({ graph }: { graph: CanvasGraph }) {
       void api.setCardPosition(p.id, p.x, p.y, false).catch(() => undefined);
     }
   }, [graph, nodes, nodesReady, flow]);
+
+  // Atalhos de navegação: só move a câmera se o card escolhido estiver fora da tela.
+  useEffect(() => {
+    setRevealer((id) => {
+      const n = flow.getInternalNode(id);
+      if (!n) return;
+      const { x, y, zoom } = flow.getViewport();
+      const el = document.querySelector('.viewport');
+      if (!el) return;
+      const vw = el.clientWidth;
+      const vh = el.clientHeight - 130; // o campo de pergunta cobre a parte de baixo
+      const w = n.measured.width ?? 420;
+      const h = n.measured.height ?? 200;
+      const p = n.internals.positionAbsolute;
+      const sx = p.x * zoom + x;
+      const sy = p.y * zoom + y;
+      const inside = sx >= 0 && sy >= 0 && sx + w * zoom <= vw && sy + Math.min(h * zoom, vh) <= vh;
+      if (inside) return;
+      const cy = h * zoom > vh ? p.y + vh / 2 / zoom - 20 / zoom : p.y + h / 2;
+      void flow.setCenter(p.x + w / 2, cy, { zoom, duration: 250 });
+    });
+    return () => setRevealer(null);
+  }, [flow]);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const canvasId = graph.canvas.id;

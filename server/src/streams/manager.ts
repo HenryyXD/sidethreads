@@ -22,6 +22,8 @@ export interface AskInput {
   fromCardId: string | null;
   question: string;
   quote: string | null;
+  /** Abre um ramo mesmo a partir do último card da coluna (atalho B). */
+  branch?: boolean;
 }
 
 interface Active {
@@ -64,7 +66,7 @@ export class StreamManager {
       const last = main ? this.repo.getCanvasGraph(input.canvasId)!.cards.filter((c) => c.columnId === main.id).at(-1) : undefined;
       if (last && isBusy(last)) throw new BusyColumnError();
     }
-    const target = this.repo.resolveAsk(input.canvasId, input.fromCardId, input.quote);
+    const target = this.repo.resolveAsk(input.canvasId, input.fromCardId, input.quote, input.branch === true);
     const card = this.repo.insertCard({
       canvasId: input.canvasId,
       columnId: target.columnId,

@@ -176,7 +176,7 @@ export class Repo {
   }
 
   /** Decide onde entra uma pergunta nova. Cria a coluna do ramo quando preciso. */
-  resolveAsk(canvasId: string, fromCardId: string | null, quote: string | null): AskTarget {
+  resolveAsk(canvasId: string, fromCardId: string | null, quote: string | null, branch = false): AskTarget {
     return this.transaction(() => {
       if (fromCardId === null) {
         const main = this.get('SELECT id FROM columns WHERE canvas_id = ? AND anchor_card_id IS NULL ORDER BY created_at, rowid LIMIT 1', canvasId);
@@ -188,7 +188,7 @@ export class Repo {
       if (!from) throw new Error('card not found');
       const columnId = from.column_id as string;
       const quoteText = quote && quote.trim() ? quote : null;
-      if (!quoteText && this.lastCardId(columnId) === fromCardId) {
+      if (!quoteText && !branch && this.lastCardId(columnId) === fromCardId) {
         return { columnId, parentId: fromCardId, createdColumn: false };
       }
       const id = randomUUID();

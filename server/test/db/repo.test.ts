@@ -97,6 +97,15 @@ describe('resolveAsk', () => {
     expect(col).toMatchObject({ anchorCardId: ids[1], quoteText: null });
   });
 
+  it('com branch=true no último card → nova coluna sem citação (atalho B)', () => {
+    const { main, ids } = seedColumn(canvasId, 2);
+    const r = repo.resolveAsk(canvasId, ids[1]!, null, true);
+    expect(r.createdColumn).toBe(true);
+    expect(r.columnId).not.toBe(main.id);
+    const col = repo.getCanvasGraph(canvasId)!.columns.find((c) => c.id === r.columnId)!;
+    expect(col).toMatchObject({ anchorCardId: ids[1], quoteText: null });
+  });
+
   it('com citação no último card → nova coluna (citação sempre abre ramo)', () => {
     const { ids } = seedColumn(canvasId, 2);
     const r = repo.resolveAsk(canvasId, ids[1]!, '1/λ⁴');

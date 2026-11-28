@@ -35,6 +35,7 @@ export interface AskBody {
   fromCardId: string | null;
   question: string;
   quote?: string | null;
+  branch?: boolean;
 }
 
 export const api = {

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { subscribeCanvas } from './api/events.ts';
+import { AskBubble } from './canvas/AskBubble.tsx';
 import { Canvas } from './canvas/Canvas.tsx';
+import { Composer } from './composer/Composer.tsx';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog.tsx';
 import { HealthBanner } from './components/HealthBanner.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
@@ -59,7 +61,15 @@ export function App() {
           <ThemeToggle />
         </header>
         <HealthBanner />
-        {activeCanvasId ? <Canvas /> : <div className="empty-state">{t('canvas.noCanvas')}</div>}
+        {activeCanvasId ? (
+          <>
+            <Canvas />
+            <Composer />
+            <AskBubble />
+          </>
+        ) : (
+          <div className="empty-state">{t('canvas.noCanvas')}</div>
+        )}
       </main>
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </div>
