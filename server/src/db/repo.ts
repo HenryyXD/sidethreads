@@ -1,0 +1,282 @@
+import { randomUUID } from 'node:crypto';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { CardStatus, Origin } from '@sidethreads/shared';
+
+export interface Viewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export interface ProjectRow {
+  id: string;
+  name: string;
+  sort: number;
+  syncMode: 'off' | 'manual' | 'auto';
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CanvasRow {
+  id: string;
+  projectId: string;
+  name: string;
+  model: string;
+  viewport: Viewport | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ColumnRow {
+  id: string;
+  canvasId: string;
+  anchorCardId: string | null;
+  quoteText: string | null;
+  origin: Origin;
+  collapsed: boolean;
+  title: string | null;
+  createdAt: number;
+}
+
+export interface CardRow {
+  id: string;
+  canvasId: string;
+  columnId: string;
+  parentId: string | null;
+  seq: number;
+  question: string;
+  answer: string;
+  status: CardStatus;
+  errorText: string | null;
+  model: string;
+  toolSummary: string | null;
+  origin: Origin;
+  x: number | null;
+  y: number | null;
+  pinned: boolean;
+  createdAt: number;
+}
+
+export interface CanvasGraph {
+  canvas: CanvasRow;
+  columns: ColumnRow[];
+  cards: CardRow[];
+}
+
+export interface NewCard {
+  canvasId: string;
+  columnId: string;
+  parentId: string | null;
+  question: string;
+  model: string;
+  status: CardStatus;
+}
+
+export interface AskTarget {
+  columnId: string;
+  parentId: string | null;
+  createdColumn: boolean;
+}
+
+type Raw = Record<string, SQLInputValue>;
+
+const project = (r: Raw): ProjectRow => ({
+  id: r.id as string,
+  name: r.name as string,
+  sort: Number(r.sort),
+  syncMode: r.sync_mode as ProjectRow['syncMode'],
+  createdAt: Number(r.created_at),
+  updatedAt: Number(r.updated_at),
+});
+
+const canvas = (r: Raw): CanvasRow => ({
+  id: r.id as string,
+  projectId: r.project_id as string,
+  name: r.name as string,
+  model: r.model as string,
+  viewport: r.viewport_json ? (JSON.parse(r.viewport_json as string) as Viewport) : null,
+  createdAt: Number(r.created_at),
+  updatedAt: Number(r.updated_at),
+});
+
+const column = (r: Raw): ColumnRow => ({
+  id: r.id as string,
+  canvasId: r.canvas_id as string,
+  anchorCardId: (r.anchor_card_id as string | null) ?? null,
+  quoteText: (r.quote_text as string | null) ?? null,
+  origin: r.origin as Origin,
+  collapsed: Number(r.collapsed) === 1,
+  title: (r.title as string | null) ?? null,
+  createdAt: Number(r.created_at),
+});
+
+const card = (r: Raw): CardRow => ({
+  id: r.id as string,
+  canvasId: r.canvas_id as string,
+  columnId: r.column_id as string,
+  parentId: (r.parent_id as string | null) ?? null,
+  seq: Number(r.seq),
+  question: r.question as string,
+  answer: r.answer as string,
+  status: r.status as CardStatus,
+  errorText: (r.error_text as string | null) ?? null,
+  model: r.model as string,
+  toolSummary: (r.tool_summary as string | null) ?? null,
+  origin: r.origin as Origin,
+  x: r.x === null ? null : Number(r.x),
+  y: r.y === null ? null : Number(r.y),
+  pinned: Number(r.pinned) === 1,
+  createdAt: Number(r.created_at),
+});
+
+export class Repo {
+  constructor(readonly db: DatabaseSync) {}
+
+  private all(sql: string, ...params: SQLInputValue[]): Raw[] {
+    return this.db.prepare(sql).all(...params) as Raw[];
+  }
+  private get(sql: string, ...params: SQLInputValue[]): Raw | undefined {
+    return this.db.prepare(sql).get(...params) as Raw | undefined;
+  }
+  private run(sql: string, ...params: SQLInputValue[]): number {
+    return Number(this.db.prepare(sql).run(...params).changes);
+  }
+
+  transaction<T>(fn: () => T): T {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const out = fn();
+      this.db.exec('COMMIT');
+      return out;
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
+  // Projetos
+  createProject(name: string): ProjectRow {
+    const now = Date.now();
+    const id = randomUUID();
+    const { s } = this.get('SELECT coalesce(max(sort), -1) + 1 AS s FROM projects') as { s: number };
+    this.run('INSERT INTO projects (id, name, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', id, name, s, now, now);
+    return this.getProject(id)!;
+  }
+  getProject(id: string): ProjectRow | null {
+    const r = this.get('SELECT * FROM projects WHERE id = ?', id);
+    return r ? project(r) : null;
+  }
+  renameProject(id: string, name: string): boolean {
+    return this.run('UPDATE projects SET name = ?, updated_at = ? WHERE id = ?', name, Date.now(), id) > 0;
+  }
+  deleteProject(id: string): boolean {
+    return this.run('DELETE FROM projects WHERE id = ?', id) > 0;
+  }
+  listProjects(): ProjectRow[] {
+    return this.all('SELECT * FROM projects ORDER BY sort, created_at').map(project);
+  }
+
+  // Canvas
+  createCanvas(projectId: string, name: string, model = 'sonnet'): CanvasRow {
+    return this.transaction(() => {
+      const now = Date.now();
+      const id = randomUUID();
+      this.run(
+        'INSERT INTO canvases (id, project_id, name, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+        id, projectId, name, model, now, now,
+      );
+      this.run('INSERT INTO columns (id, canvas_id, created_at) VALUES (?, ?, ?)', randomUUID(), id, now);
+      return this.getCanvas(id)!;
+    });
+  }
+  getCanvas(id: string): CanvasRow | null {
+    const r = this.get('SELECT * FROM canvases WHERE id = ?', id);
+    return r ? canvas(r) : null;
+  }
+  renameCanvas(id: string, name: string): boolean {
+    return this.run('UPDATE canvases SET name = ?, updated_at = ? WHERE id = ?', name, Date.now(), id) > 0;
+  }
+  deleteCanvas(id: string): boolean {
+    return this.run('DELETE FROM canvases WHERE id = ?', id) > 0;
+  }
+  listCanvases(projectId: string): CanvasRow[] {
+    return this.all('SELECT * FROM canvases WHERE project_id = ? ORDER BY updated_at DESC, created_at DESC', projectId).map(canvas);
+  }
+  setCanvasModel(id: string, model: string): boolean {
+    return this.run('UPDATE canvases SET model = ?, updated_at = ? WHERE id = ?', model, Date.now(), id) > 0;
+  }
+  saveViewport(id: string, v: Viewport): boolean {
+    const json = JSON.stringify({ x: v.x, y: v.y, zoom: v.zoom });
+    return this.run('UPDATE canvases SET viewport_json = ? WHERE id = ?', json, id) > 0;
+  }
+  getCanvasGraph(canvasId: string): CanvasGraph | null {
+    const c = this.getCanvas(canvasId);
+    if (!c) return null;
+    return {
+      canvas: c,
+      columns: this.all('SELECT * FROM columns WHERE canvas_id = ? ORDER BY created_at, rowid', canvasId).map(column),
+      cards: this.all('SELECT * FROM cards WHERE canvas_id = ? ORDER BY created_at, rowid', canvasId).map(card),
+    };
+  }
+
+  // Cards
+  getCard(id: string): CardRow | null {
+    const r = this.get('SELECT * FROM cards WHERE id = ?', id);
+    return r ? card(r) : null;
+  }
+  setCardPosition(id: string, x: number, y: number): boolean {
+    return this.run('UPDATE cards SET x = ?, y = ?, pinned = 1 WHERE id = ?', x, y, id) > 0;
+  }
+
+  private lastCardId(columnId: string): string | null {
+    const r = this.get('SELECT id FROM cards WHERE column_id = ? ORDER BY seq DESC LIMIT 1', columnId);
+    return r ? (r.id as string) : null;
+  }
+
+  /** Decide onde entra uma pergunta nova. Cria a coluna do ramo quando preciso. */
+  resolveAsk(canvasId: string, fromCardId: string | null, quote: string | null): AskTarget {
+    return this.transaction(() => {
+      if (fromCardId === null) {
+        const main = this.get('SELECT id FROM columns WHERE canvas_id = ? AND anchor_card_id IS NULL ORDER BY created_at, rowid LIMIT 1', canvasId);
+        if (!main) throw new Error('canvas not found');
+        const columnId = main.id as string;
+        return { columnId, parentId: this.lastCardId(columnId), createdColumn: false };
+      }
+      const from = this.get('SELECT id, column_id FROM cards WHERE id = ? AND canvas_id = ?', fromCardId, canvasId);
+      if (!from) throw new Error('card not found');
+      const columnId = from.column_id as string;
+      const quoteText = quote && quote.trim() ? quote : null;
+      if (!quoteText && this.lastCardId(columnId) === fromCardId) {
+        return { columnId, parentId: fromCardId, createdColumn: false };
+      }
+      const id = randomUUID();
+      this.run(
+        'INSERT INTO columns (id, canvas_id, anchor_card_id, quote_text, created_at) VALUES (?, ?, ?, ?, ?)',
+        id, canvasId, fromCardId, quoteText, Date.now(),
+      );
+      return { columnId: id, parentId: fromCardId, createdColumn: true };
+    });
+  }
+
+  insertCard(n: NewCard): CardRow {
+    const id = randomUUID();
+    const { s } = this.get('SELECT coalesce(max(seq), 0) + 1 AS s FROM cards WHERE column_id = ?', n.columnId) as { s: number };
+    const now = Date.now();
+    this.run(
+      'INSERT INTO cards (id, canvas_id, column_id, parent_id, seq, question, status, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, n.canvasId, n.columnId, n.parentId, s, n.question, n.status, n.model, now,
+    );
+    this.run('UPDATE canvases SET updated_at = ? WHERE id = ?', now, n.canvasId);
+    return this.getCard(id)!;
+  }
+  appendAnswer(id: string, text: string): void {
+    this.run('UPDATE cards SET answer = answer || ? WHERE id = ?', text, id);
+  }
+  setStatus(id: string, status: CardStatus, errorText: string | null = null): void {
+    this.run('UPDATE cards SET status = ?, error_text = ? WHERE id = ?', status, errorText, id);
+  }
+  /** Ao subir o servidor: nada está rodando, então streaming/queued viram stopped. */
+  markInterruptedOnBoot(): number {
+    return this.run("UPDATE cards SET status = 'stopped' WHERE status IN ('streaming','queued')");
+  }
+}
