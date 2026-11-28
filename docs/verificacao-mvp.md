@@ -22,7 +22,7 @@ Projeto "Verificação MVP", canvas "Critérios".
 
 ## Critério 2: só o login do plano
 
-- O `/health` não expõe `authSource`. A garantia está no código: [claudeCli.ts](../server/src/provider/claudeCli.ts) interrompe a chamada no primeiro evento `meta` cuja origem não seja `plan`, com a mensagem "O CLI não está usando o login do plano…". Os testes de `streamEvents` cobrem `none → plan`, `ANTHROPIC_API_KEY → api-key` e `/login managed key → api-key`.
+- O `/health` não expõe `authSource`. A garantia está no código: [claudeCli.ts](../server/src/provider/claudeCli.ts) interrompe a chamada se o primeiro evento `meta` tiver origem diferente de `plan`, ou se chegar texto antes de qualquer `meta` (origem desconhecida), com a mensagem "O CLI não está usando o login do plano…". Os testes de `claudeCli` (com um CLI falso) cobrem a origem por API key e a ausência do evento; os de `streamEvents` cobrem `none → plan`, `ANTHROPIC_API_KEY → api-key` e `/login managed key → api-key`.
 - As 21 perguntas desta verificação (6 + 10 + 1 + 4) terminaram como `done`, ou seja, todas passaram por essa checagem com `authSource=plan`.
 - `removedEnv: []` no `/health`: nenhuma variável de chave de API estava no ambiente do servidor.
 - **Pendente com o usuário:** conferir no painel do plano (claude.ai → Uso) que essas perguntas contaram no limite do plano e que não apareceu cobrança de API.
