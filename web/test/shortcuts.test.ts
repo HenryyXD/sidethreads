@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchShortcut } from '../src/keyboard/shortcuts.ts';
+import { focusContext, matchShortcut } from '../src/keyboard/shortcuts.ts';
 
 const k = (key: string, mods: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; altKey?: boolean } = {}) => ({
   key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods,
@@ -42,5 +42,39 @@ describe('matchShortcut', () => {
     expect(matchShortcut(k('Escape'), true)).toBe('escape');
     expect(matchShortcut(k('b', { ctrlKey: true }), false)).toBeNull();
     expect(matchShortcut(k('b', { altKey: true }), false)).toBeNull();
+  });
+});
+
+describe('focusContext (revisão final #6)', () => {
+  const el = (tag: string, opts: { role?: string; inDialog?: boolean; editable?: boolean; href?: boolean } = {}) => ({
+    tagName: tag.toUpperCase(),
+    isContentEditable: !!opts.editable,
+    matches: (sel: string) =>
+      (sel.includes('button') && tag === 'button') ||
+      (sel.includes('summary') && tag === 'summary') ||
+      (sel.includes('a[href]') && tag === 'a' && !!opts.href) ||
+      (!!opts.role && sel.includes(`[role="${opts.role}"]`)),
+    closest: (sel: string) => (opts.inDialog && sel.includes('dialog[open]') ? {} : null),
+  });
+
+  it('campos de texto → typing', () => {
+    expect(focusContext(el('textarea'))).toBe('typing');
+    expect(focusContext(el('input'))).toBe('typing');
+    expect(focusContext(el('select'))).toBe('typing');
+    expect(focusContext(el('div', { editable: true }))).toBe('typing');
+  });
+
+  it('botões, links e summary → control (Enter, ponto, B e setas não disparam)', () => {
+    for (const e of [el('button'), el('a', { href: true }), el('summary'), el('div', { role: 'button' })]) {
+      expect(focusContext(e)).toBe('control');
+      expect(matchShortcut(k('Enter'), focusContext(e) !== 'none')).toBeNull();
+      expect(matchShortcut(k('.'), focusContext(e) !== 'none')).toBeNull();
+    }
+  });
+
+  it('dentro de um diálogo aberto → dialog; fora de tudo → none', () => {
+    expect(focusContext(el('button', { inDialog: true }))).toBe('dialog');
+    expect(focusContext(el('div'))).toBe('none');
+    expect(focusContext(null)).toBe('none');
   });
 });

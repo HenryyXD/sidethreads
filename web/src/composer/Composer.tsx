@@ -4,7 +4,7 @@ import { revealCard } from '../canvas/camera.ts';
 import { CloseIcon } from '../components/icons.tsx';
 import { ModelSelect } from '../components/ModelSelect.tsx';
 import { useT } from '../i18n/index.ts';
-import { matchShortcut } from '../keyboard/shortcuts.ts';
+import { focusContext, matchShortcut } from '../keyboard/shortcuts.ts';
 import { navigate } from '../keyboard/navigate.ts';
 import * as actions from '../state/actions.ts';
 import { appStore, useApp } from '../state/store.ts';
@@ -13,9 +13,6 @@ import { describeTarget } from './target.ts';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const SEND_KEY = isMac ? '⌘ Enter' : 'Ctrl Enter';
-
-const isTyping = (el: Element | null) =>
-  !!el && (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement || el instanceof HTMLSelectElement || (el as HTMLElement).isContentEditable);
 
 /** Campo fixo embaixo: "Respondendo em: ‹coluna› ↳ ‹card›", envio, parar e modelo. */
 export function Composer() {
@@ -97,7 +94,9 @@ export function Composer() {
   // Atalhos globais.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = isTyping(document.activeElement);
+      const ctx = focusContext(document.activeElement as HTMLElement | null);
+      if (ctx === 'dialog') return;
+      const typing = ctx !== 'none';
       const action = matchShortcut(e, typing);
       if (!action) return;
       const s = appStore.getState();

@@ -40,3 +40,28 @@ export function matchShortcut(e: KeyLike, focusedInInput: boolean): Shortcut | n
       return null;
   }
 }
+
+/** O que tem o foco: decide se os atalhos de uma tecla podem valer. */
+export type FocusContext = 'dialog' | 'typing' | 'control' | 'none';
+
+interface ElementLike {
+  tagName: string;
+  isContentEditable: boolean;
+  matches(sel: string): boolean;
+  closest(sel: string): unknown;
+}
+
+const CONTROL = 'button, a[href], summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="checkbox"], [role="switch"], [role="option"]';
+
+/**
+ * Num diálogo aberto nenhum atalho vale (ele cuida das próprias teclas). Em campo de texto ou num
+ * controle (botão, link, summary…) só valem os atalhos com modificador e o Esc, porque Enter, espaço
+ * e setas já fazem algo ali.
+ */
+export function focusContext(el: ElementLike | null): FocusContext {
+  if (!el) return 'none';
+  if (el.closest('dialog[open], [role="dialog"], [aria-modal="true"]')) return 'dialog';
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable) return 'typing';
+  if (el.matches(CONTROL)) return 'control';
+  return 'none';
+}
