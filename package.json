@@ -14,6 +14,8 @@
   ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "start": "node scripts/start.mjs",
+    "build": "npm run build -w web",
     "test": "vitest run",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },

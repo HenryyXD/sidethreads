@@ -11,3 +11,9 @@ export function dataDir(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 export const dbFile = (env: NodeJS.ProcessEnv = process.env) => path.join(dataDir(env), 'sidethreads.db');
+
+/** Build do web servido pela 4317: SIDETHREADS_WEB_DIR, ou <repo>/web/dist em produção; no desenvolvimento quem serve é o Vite. */
+export function webDir(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  if (env.SIDETHREADS_WEB_DIR) return path.resolve(env.SIDETHREADS_WEB_DIR);
+  return env.NODE_ENV === 'production' ? path.join(repoRoot, 'web', 'dist') : undefined;
+}

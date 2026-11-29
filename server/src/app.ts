@@ -6,6 +6,7 @@ import { cardRoutes } from './routes/cards.ts';
 import { eventRoutes } from './routes/events.ts';
 import { healthRoutes, type Health } from './routes/health.ts';
 import { projectRoutes } from './routes/projects.ts';
+import { staticRoutes } from './routes/static.ts';
 import { NotFoundError } from './routes/schemas.ts';
 import type { EventBus } from './streams/bus.ts';
 import { BusyColumnError, CardNotFoundError, type StreamManager } from './streams/manager.ts';
@@ -17,6 +18,8 @@ export interface AppDeps {
   health: () => Promise<Health>;
   heartbeatMs?: number;
   logger?: boolean;
+  /** Pasta do build do web (produção); sem ela só a API é servida. */
+  webDir?: string;
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
@@ -48,5 +51,9 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     },
     { prefix: '/api' },
   );
+  if (deps.webDir) {
+    const webDir = deps.webDir;
+    app.register(async (web) => staticRoutes(web, webDir));
+  }
   return app;
 }
