@@ -128,6 +128,9 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .card .a strong { font-weight: 600; }
 .card .a h1, .card .a h2, .card .a h3, .card .a h4 { font-family: var(--ui); font-size: 14px; font-weight: 600; margin: 12px 0 6px; letter-spacing: -.01em; }
 .card .a ul, .card .a ol { margin: 0 0 9px; padding-left: 20px; }
+.card .a ul { list-style: disc; }
+.card .a ol { list-style: decimal; }
+.card .a li::marker { color: var(--muted); }
 .card .a li { margin: 2px 0; }
 .card .a a { color: var(--accent); }
 .card .a blockquote { margin: 0 0 9px; padding-left: 10px; border-left: 2px solid var(--line-strong); color: var(--text-2); }

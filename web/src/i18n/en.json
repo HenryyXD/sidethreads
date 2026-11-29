@@ -22,7 +22,7 @@
   "confirm.delete": "Delete",
   "health.cliMissing": "Claude Code wasn’t found on PATH. Install it and run “claude” once to sign in.",
   "health.removedEnv": "Removed from Claude Code’s environment: {vars}. Questions use your plan login, not the API.",
-  "health.offline": "Can’t reach the SideThreads server. Run “npm run dev” in the project folder.",
+  "health.offline": "Can’t reach the SideThreads server. Run “npm start” in the project folder.",
   "health.dismiss": "Dismiss notice",
   "theme.toDark": "Use dark theme",
   "theme.toLight": "Use light theme",
