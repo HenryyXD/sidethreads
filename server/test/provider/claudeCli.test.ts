@@ -84,7 +84,7 @@ describe('ClaudeCodeCliProvider (CLI falso)', () => {
 });
 
 describe('shim .cmd com espaço no caminho (revisão final #2)', () => {
-  it('resolveCmdShim acha o .js do npm num caminho com espaço', () => {
+  it.runIf(process.platform === 'win32')('resolveCmdShim acha o .js do npm num caminho com espaço', () => {
     const dir = scratch();
     const js = path.join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'cli.js');
     mkdirSync(path.dirname(js), { recursive: true });
