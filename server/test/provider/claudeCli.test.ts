@@ -97,7 +97,7 @@ describe('shim .cmd com espaço no caminho (revisão final #2)', () => {
   });
 
   it('linha do cmd.exe: caminho com espaço e argumentos vazios entre aspas, dentro de um par externo', () => {
-    const line = cmdShimCommandLine(String.raw`C:\Users\pc gamer\AppData\Roaming\npm\claude.cmd`, ['-p', '--tools', '', '--model', 'haiku']);
-    expect(line).toBe(String.raw`/d /s /c ""C:\Users\pc gamer\AppData\Roaming\npm\claude.cmd" -p --tools "" --model haiku"`);
+    const line = cmdShimCommandLine(String.raw`C:\Users\Jane Doe\AppData\Roaming\npm\claude.cmd`, ['-p', '--tools', '', '--model', 'haiku']);
+    expect(line).toBe(String.raw`/d /s /c ""C:\Users\Jane Doe\AppData\Roaming\npm\claude.cmd" -p --tools "" --model haiku"`);
   });
 });

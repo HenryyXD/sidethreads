@@ -31,7 +31,7 @@ SideThreads é um canvas local, gratuito e open source para **pensar, estudar e 
 
 ## 3. Restrições
 
-- Cross-platform: Windows, macOS, Linux, sem WSL/tmux/Docker. Caminhos com espaço (`C:\Users\pc gamer\...`). **[usuário]**
+- Cross-platform: Windows, macOS, Linux, sem WSL/tmux/Docker. Caminhos com espaço (`C:\Users\Jane Doe\...`). **[usuário]**
 - MVP = app web local: `npm install` + `npm run dev`. Servidor só escuta em `127.0.0.1`. **[usuário + proposta]**
 - Node **22.5+** (por causa do `node:sqlite`). **[usuário aprovou]**
 - Licença **MIT**. **[usuário aprovou]**
@@ -154,7 +154,7 @@ Cada card exibe uma **estimativa de tokens** do contexto que seria enviado (heur
 - Agrupa mensagens em turnos: mensagem de texto do usuário + respostas de texto do assistente até a próxima mensagem do usuário. Resultados de ferramenta (que chegam como mensagens "user") não abrem turno novo.
 - Chamadas de ferramenta viram `tool_summary` curto (ex.: "🔧 Read ×12, Bash: `npm test`, Edit ×3"), recolhível no card.
 - Ignora mensagens de sistema/meta/sidechain (subagentes), comandos internos e mensagens de compactação (ou as marca), conforme os campos existirem. **[construtor]**
-- **Destino [usuário]**: um canvas por pasta de projeto do Claude Code, dentro do projeto do SideThreads (ex.: "Claude Code · trade-journal"), criado na primeira importação daquela pasta. Cada sessão importada = uma coluna nesse canvas. Vale igual para o modo manual e o automático.
+- **Destino [usuário]**: um canvas por pasta de projeto do Claude Code, dentro do projeto do SideThreads (ex.: "Claude Code · meu-app"), criado na primeira importação daquela pasta. Cada sessão importada = uma coluna nesse canvas. Vale igual para o modo manual e o automático.
 
 **Forks**: sessões que compartilham mensagens iniciais (mesmos `uuid` na cadeia `parentUuid`) são detectadas; os turnos compartilhados aparecem uma vez só; a sessão filha vira um ramo ligado ao card onde divergiu. Testes de fixture cobrem: sem fork, fork simples, fork de fork, fork no primeiro turno.
 

@@ -30,7 +30,7 @@ Fases 3–5 (citação/recolher/organizar/busca/exportar, sincronização, relea
 ## Review Focus
 
 1. **Acentos e emoji no prompt no Windows**: a pergunta "Explique a ação do coração 💡" chega ao modelo intacta (stdin em UTF-8, sem a codepage do console). Teste na Task 4.
-2. **Caminho com espaço**: `C:\Users\pc gamer\...` como home, temp e caminho do executável `claude.cmd` funcionam. Teste na Task 4 (spawn args sem shell).
+2. **Caminho com espaço**: `C:\Users\Jane Doe\...` como home, temp e caminho do executável `claude.cmd` funcionam. Teste na Task 4 (spawn args sem shell).
 3. **CLI ausente, deslogado ou com limite atingido**: o card mostra o erro legível e "Tentar de novo", sem travar a coluna. Teste na Task 6 (provider falso emitindo erro) e na Task 4 (classificação do erro).
 4. **Parar no meio**: mata a árvore do processo (Windows: `taskkill /T /F`), salva o parcial como `stopped` e libera a vaga da fila. Teste na Task 6.
 5. **Servidor reiniciado no meio de um stream**: ao subir, os cards `streaming` viram `stopped`. Teste na Task 5.
