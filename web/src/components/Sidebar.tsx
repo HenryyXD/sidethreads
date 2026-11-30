@@ -4,6 +4,7 @@ import { getLocale, setLocale, useT } from '../i18n/index.ts';
 import * as actions from '../state/actions.ts';
 import { useApp } from '../state/store.ts';
 import type { ConfirmRequest } from './ConfirmDialog.tsx';
+import { resolveName } from './names.ts';
 import { ChevIcon, LogoIcon, PencilIcon, PlusIcon, TrashIcon } from './icons.tsx';
 
 const OPEN_KEY = 'sidethreads.openProjects';
@@ -16,8 +17,8 @@ function readOpen(): string[] {
   }
 }
 
-/** Campo de renomear inline: Enter salva, Esc cancela, perder o foco salva. */
-function RenameInput({ value, onDone }: { value: string; onDone: (name: string | null) => void }) {
+/** Campo de nome inline: Enter salva, Esc cancela, perder o foco salva. Ao criar, aparece antes do POST. */
+function RenameInput({ value, onDone, mode = 'rename' }: { value: string; onDone: (name: string | null) => void; mode?: 'rename' | 'create' }) {
   const t = useT();
   const ref = useRef<HTMLInputElement>(null);
   const done = useRef(false);
@@ -28,8 +29,7 @@ function RenameInput({ value, onDone }: { value: string; onDone: (name: string |
   const finish = (v: string | null) => {
     if (done.current) return;
     done.current = true;
-    const trimmed = v?.trim();
-    onDone(trimmed && trimmed !== value ? trimmed : null);
+    onDone(resolveName(v, value, mode));
   };
   return (
     <input
@@ -39,7 +39,10 @@ function RenameInput({ value, onDone }: { value: string; onDone: (name: string |
       defaultValue={value}
       maxLength={200}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') finish(e.currentTarget.value);
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          finish(e.currentTarget.value);
+        }
         if (e.key === 'Escape') finish(null);
       }}
       onBlur={(e) => finish(e.currentTarget.value)}
@@ -48,6 +51,8 @@ function RenameInput({ value, onDone }: { value: string; onDone: (name: string |
 }
 
 type Editing = { kind: 'project' | 'canvas'; id: string } | null;
+/** Projeto ou canvas sendo criado: o campo de nome aparece na hora e o POST só sai no Enter. */
+type Creating = { kind: 'project' } | { kind: 'canvas'; projectId: string } | null;
 
 export function Sidebar({ confirm }: { confirm: (r: ConfirmRequest) => void }) {
   const t = useT();
@@ -79,16 +84,24 @@ export function Sidebar({ confirm }: { confirm: (r: ConfirmRequest) => void }) {
       return next;
     });
 
-  const newProject = async () => {
-    const p = await actions.createProject(t('sidebar.defaultProject'));
+  const [creating, setCreating] = useState<Creating>(null);
+
+  const finishProject = async (name: string | null) => {
+    setCreating(null);
+    if (!name) return;
+    const p = await actions.createProject(name);
     toggle(p.id, true);
-    setEditing({ kind: 'project', id: p.id });
   };
 
-  const newCanvas = async (p: ProjectRow) => {
+  const newCanvas = (p: ProjectRow) => {
     toggle(p.id, true);
-    const c = await actions.createCanvas(p.id, t('sidebar.defaultCanvas'));
-    setEditing({ kind: 'canvas', id: c.id });
+    setEditing(null);
+    setCreating({ kind: 'canvas', projectId: p.id });
+  };
+
+  const finishCanvas = async (projectId: string, name: string | null) => {
+    setCreating(null);
+    if (name) await actions.createCanvas(projectId, name);
   };
 
   const askDeleteProject = (p: ProjectRow) =>
@@ -114,13 +127,18 @@ export function Sidebar({ confirm }: { confirm: (r: ConfirmRequest) => void }) {
 
       <div className="side-head">
         {t('sidebar.projects')}
-        <button className="icon-btn" aria-label={t('sidebar.newProject')} title={t('sidebar.newProject')} onClick={() => void newProject()}>
+        <button className="icon-btn" aria-label={t('sidebar.newProject')} title={t('sidebar.newProject')} onClick={() => { setEditing(null); setCreating({ kind: 'project' }); }}>
           <PlusIcon />
         </button>
       </div>
 
       <ul className="tree">
-        {projects.length === 0 && <li className="side-empty">{t('sidebar.empty')}</li>}
+        {creating?.kind === 'project' && (
+          <li className="proj">
+            <RenameInput mode="create" value={t('sidebar.defaultProject')} onDone={(name) => void finishProject(name)} />
+          </li>
+        )}
+        {projects.length === 0 && !creating && <li className="side-empty">{t('sidebar.empty')}</li>}
         {projects.map((p) => {
           const isOpen = open.has(p.id);
           const list = canvases[p.id];
@@ -136,13 +154,17 @@ export function Sidebar({ confirm }: { confirm: (r: ConfirmRequest) => void }) {
                 />
               ) : (
                 <div className="row">
-                  <button className="row-main" aria-expanded={isOpen} onClick={() => toggle(p.id)} onDoubleClick={() => setEditing({ kind: 'project', id: p.id })}>
+                  <button
+                    className="row-main"
+                    aria-expanded={isOpen}
+                    aria-label={t('sidebar.projectLabel', { name: p.name, n: list?.length ?? 0 })}
+                    onClick={() => toggle(p.id)} onDoubleClick={() => setEditing({ kind: 'project', id: p.id })}>
                     <ChevIcon />
                     <span className="name">{p.name}</span>
                     {list && <span className="count">{list.length}</span>}
                   </button>
                   <span className="row-actions">
-                    <button className="icon-btn" aria-label={t('sidebar.newCanvas')} title={t('sidebar.newCanvas')} onClick={() => void newCanvas(p)}>
+                    <button className="icon-btn" aria-label={t('sidebar.newCanvas')} title={t('sidebar.newCanvas')} onClick={() => newCanvas(p)}>
                       <PlusIcon size={12} />
                     </button>
                     <button className="icon-btn" aria-label={t('sidebar.rename')} title={t('sidebar.rename')} onClick={() => setEditing({ kind: 'project', id: p.id })}>
@@ -157,7 +179,7 @@ export function Sidebar({ confirm }: { confirm: (r: ConfirmRequest) => void }) {
 
               {isOpen && (
                 <ul className="canvases">
-                  {list?.length === 0 && <li className="side-empty">{t('sidebar.noCanvases')}</li>}
+                  {list?.length === 0 && !(creating?.kind === 'canvas' && creating.projectId === p.id) && <li className="side-empty">{t('sidebar.noCanvases')}</li>}
                   {list?.map((c) => (
                     <li key={c.id}>
                       {editing?.kind === 'canvas' && editing.id === c.id ? (
@@ -191,6 +213,11 @@ export function Sidebar({ confirm }: { confirm: (r: ConfirmRequest) => void }) {
                       )}
                     </li>
                   ))}
+                  {creating?.kind === 'canvas' && creating.projectId === p.id && (
+                    <li>
+                      <RenameInput mode="create" value={t('sidebar.defaultCanvas')} onDone={(name) => void finishCanvas(p.id, name)} />
+                    </li>
+                  )}
                 </ul>
               )}
             </li>

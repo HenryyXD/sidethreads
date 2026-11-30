@@ -11,6 +11,8 @@
 - The light theme now survives a reload with `npm start`. The script that applies the saved theme was inline, and the Content-Security-Policy blocked it; it now loads from `/theme-init.js`.
 - The model no longer acts as a coding agent with tools. SideThreads now replaces the Claude Code agent prompt (`--system-prompt`) with its own: no tools or computer access, how the `<historico>` block works, answers in Markdown. Before, it could write fake tool calls or invent command output. Input per question dropped from about 4,300 to about 1,300 tokens.
 - The CLI runs in a fixed, empty folder (`<data>/run`) instead of a new temporary folder per question, so the prompt stays the same between questions and the prompt cache can be reused.
+- Creating a project or canvas shows the name field at once and creates it only when you press Enter. Before, a fast click could create a second "New canvas" or leave the field on the wrong item.
+- Sidebar: the rename, delete and new-canvas buttons appear when they get keyboard focus, and each project row announces its name and canvas count to screen readers.
 
 ## 0.1.0 (2026-11-29)
 
