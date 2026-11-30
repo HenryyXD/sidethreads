@@ -106,7 +106,7 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .viewport .react-flow__edge-path { stroke: var(--edge); stroke-width: 1.4; }
 .viewport .react-flow__edge.quote .react-flow__edge-path { stroke: var(--accent-line); stroke-width: 1.5; }
 .viewport .react-flow__node { cursor: default; }
-.viewport .react-flow__minimap { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); overflow: hidden; }
+.viewport .react-flow__minimap { margin: 0 14px calc(var(--composer-h, 112px) + 28px) 0; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); overflow: hidden; }
 .viewport .react-flow__minimap-mask { fill: var(--bg); fill-opacity: .55; }
 .viewport .react-flow__minimap-node { fill: var(--line-strong); stroke: none; }
 .viewport .react-flow__minimap-node.selected { fill: var(--accent); }
@@ -165,7 +165,7 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ask-bubble { position: fixed; z-index: 20; transform: translate(-6px, calc(-100% - 8px)); display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 12.5px; font-weight: 500; white-space: nowrap; box-shadow: 0 6px 20px -6px rgba(0,0,0,.5); cursor: pointer; border: 0; }
 
 /* Controles flutuantes */
-.zoom { position: absolute; left: 14px; bottom: 128px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); z-index: 4; overflow: hidden; }
+.zoom { position: absolute; left: 14px; bottom: calc(var(--composer-h, 112px) + 28px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); z-index: 4; overflow: hidden; }
 .zoom button { width: 30px; height: 30px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--text-2); }
 .zoom button + button { border-top: 1px solid var(--line); }
 .zoom button:hover { color: var(--text); background: var(--line); }
@@ -201,7 +201,6 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 820px) {
   .app { grid-template-columns: 1fr; }
   .side { display: none; }
-  .viewport .react-flow__minimap { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shimmer, .caret, .pill i, .live i, .busy i { animation: none; }

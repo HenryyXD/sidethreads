@@ -4,6 +4,9 @@
 
 ### Changed
 
+- Ctrl+wheel zooms the canvas anywhere, even over the scrolling text of a card. The wheel alone still scrolls the card.
+- The canvas has limits: you can't zoom out past the point where everything fits, and panning stops about half a screen past the cards, so they can't get lost. The minimap follows the same limits.
+- "Fit all" frames the cards in the free area, clear of the question box, the zoom buttons and the minimap. The zoom buttons and minimap stay above the question box when it grows, and a canvas saved in a wide window opens inside the limits in a narrow one.
 - Copy buttons show "Copied ✓" in green for a moment, or a visible error when the browser refuses the clipboard. Code blocks get their own copy button.
 
 ### Fixed

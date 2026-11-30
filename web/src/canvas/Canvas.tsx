@@ -1,5 +1,6 @@
 import type { CanvasGraph } from '@sidethreads/shared';
 import {
+  getNodesBounds,
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
@@ -11,7 +12,7 @@ import {
   type NodeTypes,
   type Viewport,
 } from '@xyflow/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client.ts';
 import { FitIcon, MinusIcon, PlusIcon } from '../components/icons.tsx';
 import { useT } from '../i18n/index.ts';
@@ -22,9 +23,17 @@ import { CardNode } from './CardNode.tsx';
 import { graphToFlow, type CardFlowNode } from './graphToFlow.ts';
 import { NewResponsePill } from './NewResponsePill.tsx';
 import { placeUnplaced, settlePlacements } from './placement.ts';
+import { clampViewport, fitViewport, overlayInsets, viewLimits, zoomAt, type Insets, type Rect, type Size } from './viewportLimits.ts';
 
 const nodeTypes: NodeTypes = { card: CardNode };
 const edgeTypes: EdgeTypes = { branch: BranchEdge };
+
+const MAX_ZOOM = 2;
+/** Tamanho padrão do minimapa do React Flow. Abaixo de MINIMAP_MIN_WIDTH ele some. */
+const MINIMAP = { width: 200, height: 150 };
+const MINIMAP_MIN_WIDTH = 640;
+const FALLBACK_COMPOSER = 112;
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 export function Canvas() {
   const t = useT();
@@ -38,7 +47,7 @@ export function Canvas() {
   );
 }
 
-function ZoomControls() {
+function ZoomControls({ onFit }: { onFit: () => void }) {
   const t = useT();
   const flow = useReactFlow();
   const { zoom } = useViewport();
@@ -50,7 +59,7 @@ function ZoomControls() {
       <button type="button" title={t('canvas.zoomOut')} aria-label={t('canvas.zoomOut')} onClick={() => void flow.zoomOut({ duration: 150 })}>
         <MinusIcon />
       </button>
-      <button type="button" title={t('canvas.fit')} aria-label={t('canvas.fit')} onClick={() => void flow.fitView({ duration: 250, maxZoom: 1, padding: 0.15 })}>
+      <button type="button" title={t('canvas.fit')} aria-label={t('canvas.fit')} onClick={onFit}>
         <FitIcon />
       </button>
       <div className="pct">{Math.round(zoom * 100)}%</div>
@@ -98,7 +107,88 @@ function Flow({ graph }: { graph: CanvasGraph }) {
     for (const p of persist) void api.setCardPosition(p.id, p.x, p.y, false).catch(() => undefined);
   }, [graph, nodes, nodesReady, flow]);
 
+  // Tamanho da área do canvas e altura do compositor (que cobre o rodapé). O compositor é irmão do viewport.
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<Size>({ width: 0, height: 0 });
+  const [composerH, setComposerH] = useState(FALLBACK_COMPOSER);
+  useLayoutEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const main = el.parentElement;
+    const measure = () => {
+      setView({ width: el.clientWidth, height: el.clientHeight });
+      const c = main?.querySelector<HTMLElement>('.composer');
+      const h = c ? c.offsetHeight : FALLBACK_COMPOSER;
+      setComposerH(h);
+      // Botões de zoom e minimapa ficam sempre acima do compositor, mesmo quando ele cresce.
+      el.style.setProperty('--composer-h', `${h}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    const c = main?.querySelector('.composer');
+    if (c) ro.observe(c);
+    return () => ro.disconnect();
+  }, []);
+
+  const showMinimap = view.width >= MINIMAP_MIN_WIDTH;
+  const bounds = useMemo<Rect | null>(() => {
+    if (!nodesReady || nodes.length === 0) return null;
+    const b = getNodesBounds(nodes);
+    return b.width > 0 ? b : null;
+  }, [nodes, nodesReady]);
+  const insets = useMemo<Insets | null>(
+    () => (bounds && view.width > 0 ? overlayInsets({ composer: composerH, minimap: showMinimap ? MINIMAP : null }, bounds, view) : null),
+    [bounds, view, composerH, showMinimap],
+  );
+  const limits = useMemo(() => (bounds && insets ? viewLimits(bounds, view, insets, MAX_ZOOM) : null), [bounds, insets, view]);
+
+  // "Ver tudo" (F3): enquadra na área livre, fora do compositor, dos botões de zoom e do minimapa.
+  const fit = useCallback(
+    (duration = 250) => {
+      if (!bounds || !insets) return;
+      void flow.setViewport(fitViewport(bounds, view, insets, 1), { duration });
+    },
+    [bounds, insets, view, flow],
+  );
+
+  // Primeira vez com tudo medido: sem câmera salva, enquadra; com câmera salva, só a traz de volta para
+  // dentro dos limites (ex.: salva numa janela larga e aberta numa estreita, F4).
+  const framed = useRef(false);
+  useEffect(() => {
+    if (framed.current || !limits || !bounds || !insets) return;
+    framed.current = true;
+    if (!initialViewport) return fit(0);
+    const cur = flow.getViewport();
+    const zoom = Math.max(cur.zoom, limits.minZoom);
+    const next = clampViewport({ ...cur, zoom }, view, limits.translateExtent);
+    if (next.x !== cur.x || next.y !== cur.y || next.zoom !== cur.zoom) void flow.setViewport(next);
+  }, [limits, bounds, insets, initialViewport, fit, flow, view]);
+
+  // Ctrl+roda (B2): o React Flow ignora a roda dentro do texto que rola no card (.nowheel); com Ctrl
+  // o zoom vale em qualquer lugar do canvas. Sem Ctrl, a roda continua rolando o card.
+  const limitsRef = useRef(limits);
+  limitsRef.current = limits;
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (!(e.target instanceof Element) || !e.target.closest('.nowheel')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const r = el.getBoundingClientRect();
+      const l = limitsRef.current;
+      const next = zoomAt(flow.getViewport(), { x: e.clientX - r.left, y: e.clientY - r.top }, e.deltaY, e.deltaMode, l?.minZoom ?? 0.2, MAX_ZOOM, IS_MAC ? 10 : 1);
+      void flow.setViewport(l ? clampViewport(next, { width: r.width, height: r.height }, l.translateExtent) : next);
+    };
+    el.addEventListener('wheel', onWheel, { capture: true, passive: false });
+    return () => el.removeEventListener('wheel', onWheel, { capture: true });
+  }, [flow]);
+
   // Atalhos de navegação: só move a câmera se o card escolhido estiver fora da tela.
+  const composerRef = useRef(composerH);
+  composerRef.current = composerH;
   useEffect(() => {
     setRevealer((id) => {
       const n = flow.getInternalNode(id);
@@ -107,7 +197,7 @@ function Flow({ graph }: { graph: CanvasGraph }) {
       const el = document.querySelector('.viewport');
       if (!el) return;
       const vw = el.clientWidth;
-      const vh = el.clientHeight - 130; // o campo de pergunta cobre a parte de baixo
+      const vh = el.clientHeight - composerRef.current - 32; // o campo de pergunta cobre a parte de baixo
       const w = n.measured.width ?? 420;
       const h = n.measured.height ?? 200;
       const p = n.internals.positionAbsolute;
@@ -141,7 +231,7 @@ function Flow({ graph }: { graph: CanvasGraph }) {
   }, []);
 
   return (
-    <div className="viewport">
+    <div className="viewport" ref={viewportRef}>
       <ReactFlow<CardFlowNode>
         nodes={nodes}
         edges={flowData.edges}
@@ -153,10 +243,9 @@ function Flow({ graph }: { graph: CanvasGraph }) {
         onPaneClick={() => appStore.getState().selectCard(null)}
         onMoveEnd={onMoveEnd}
         defaultViewport={initialViewport ?? undefined}
-        fitView={!initialViewport}
-        fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
-        minZoom={0.2}
-        maxZoom={2}
+        minZoom={limits?.minZoom ?? 0.2}
+        maxZoom={MAX_ZOOM}
+        translateExtent={limits?.translateExtent}
         nodesConnectable={false}
         edgesFocusable={false}
         deleteKeyCode={null}
@@ -164,9 +253,9 @@ function Flow({ graph }: { graph: CanvasGraph }) {
         multiSelectionKeyCode={null}
         proOptions={{ hideAttribution: true }}
       >
-        <MiniMap pannable zoomable position="bottom-right" style={{ marginBottom: 116 }} />
+        {showMinimap && <MiniMap pannable zoomable position="bottom-right" />}
       </ReactFlow>
-      <ZoomControls />
+      <ZoomControls onFit={() => fit()} />
       <NewResponsePill />
     </div>
   );
