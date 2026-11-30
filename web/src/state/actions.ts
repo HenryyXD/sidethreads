@@ -1,5 +1,6 @@
 import { api } from '../api/client.ts';
 import type { CardEvent } from '@sidethreads/shared';
+import { readDefaultModel } from '../settings/prefs.ts';
 import { appStore } from './store.ts';
 
 const LAST_CANVAS = 'sidethreads.lastCanvas';
@@ -45,7 +46,7 @@ export async function deleteProject(id: string) {
 }
 
 export async function createCanvas(projectId: string, name: string) {
-  const c = await api.createCanvas(projectId, name);
+  const c = await api.createCanvas(projectId, name, readDefaultModel());
   await loadCanvases(projectId);
   openCanvas(c.id);
   return c;

@@ -43,6 +43,13 @@ async function newCanvas() {
 }
 
 describe('projetos e canvas', () => {
+  it('canvas novo usa o modelo padrão pedido, ou sonnet', async () => {
+    const p = (await json('POST', '/api/projects', { name: 'Física' })).body;
+    expect((await json('POST', `/api/projects/${p.id}/canvases`, { name: 'a' })).body.model).toBe('sonnet');
+    expect((await json('POST', `/api/projects/${p.id}/canvases`, { name: 'b', model: 'opus' })).body.model).toBe('opus');
+    expect((await json('POST', `/api/projects/${p.id}/canvases`, { name: 'c', model: '--tools' })).status).toBe(400);
+  });
+
   it('CRUD de projeto', async () => {
     const created = await json('POST', '/api/projects', { name: 'Física' });
     expect(created.status).toBe(201);

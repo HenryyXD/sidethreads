@@ -1,6 +1,6 @@
 import type { CanvasRow, ProjectRow } from '@sidethreads/shared';
 import { useEffect, useRef, useState } from 'react';
-import { getLocale, setLocale, useT } from '../i18n/index.ts';
+import { useT } from '../i18n/index.ts';
 import * as actions from '../state/actions.ts';
 import { useApp } from '../state/store.ts';
 import type { ConfirmRequest } from './ConfirmDialog.tsx';
@@ -242,9 +242,6 @@ export function Sidebar({ confirm }: { confirm: (r: ConfirmRequest) => void }) {
             {t('sidebar.cliMissing')}
           </>
         ) : null}
-        <button className="lang" onClick={() => setLocale(getLocale() === 'pt-BR' ? 'en' : 'pt-BR')}>
-          {t('locale.switch')}
-        </button>
       </div>
     </aside>
   );

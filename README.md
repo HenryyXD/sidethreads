@@ -51,10 +51,10 @@ Open **http://127.0.0.1:4317**. Create a project, then a canvas, and type your f
 | Ask about one card without derailing the thread | Select the card and ask. If it isn't the last one in its column, a new branch opens beside it. |
 | Ask about a specific phrase | Select the text inside an answer and click **Ask about the selected passage**. The branch shows the quote it came from. |
 | Stop or redo an answer | **Stop** in the composer; **Try again** on a card that failed or was stopped. |
-| Pick a model | The model menu sets it per canvas (Sonnet, Opus, Haiku or any model name your CLI accepts). |
+| Pick a model | The model menu sets it per canvas (Sonnet, Opus, Haiku or any model name your CLI accepts). New canvases start with the model chosen in Settings (gear icon). |
 | Move around | Drag the canvas, zoom with the wheel or the buttons, use the minimap, and use the arrow keys to move between cards. The view never moves on its own while you're reading; a **New response** pill takes you there when you want. |
 
-Answers stream token by token, with Markdown, tables and syntax-highlighted code. Up to three questions run at once; the rest wait in a queue. The interface comes in English and Portuguese, with dark and light themes.
+Answers stream token by token, with Markdown, tables and syntax-highlighted code. Up to three questions run at once; the rest wait in a queue. The interface comes in English and Portuguese, with dark and light themes; switch both in Settings.
 
 ### What a question sends
 

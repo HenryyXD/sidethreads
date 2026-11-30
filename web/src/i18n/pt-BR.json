@@ -27,7 +27,6 @@
   "health.dismiss": "Fechar aviso",
   "theme.toDark": "Usar tema escuro",
   "theme.toLight": "Usar tema claro",
-  "locale.switch": "English",
   "canvas.noCanvas": "Escolha um canvas na barra lateral ou crie um novo.",
   "canvas.empty": "Escreva a primeira pergunta no campo abaixo. Para abrir um ramo, selecione um card e pergunte a partir dele.",
   "canvas.mainColumn": "Principal",
@@ -69,5 +68,15 @@
   "composer.failed": "Não deu para enviar: {message}",
   "model.label": "Modelo",
   "model.custom": "Outro…",
-  "model.customPrompt": "Nome do modelo (ex.: claude-sonnet-5-5)"
+  "model.customPrompt": "Nome do modelo (ex.: claude-sonnet-5-5)",
+  "settings.title": "Configurações",
+  "settings.language": "Idioma",
+  "settings.theme": "Tema",
+  "settings.themeDark": "Escuro",
+  "settings.themeLight": "Claro",
+  "settings.defaultModel": "Modelo de canvas novo",
+  "settings.defaultModelHint": "Cada canvas guarda o seu modelo; troque no campo de pergunta.",
+  "settings.dataDir": "Pasta de dados",
+  "settings.dataDirUnknown": "Indisponível (servidor offline)",
+  "settings.close": "Fechar"
 }

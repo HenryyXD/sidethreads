@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Settings panel (gear at the top right): language, theme, the model for new canvases, and the data folder (read-only, with a copy button). The language switch left the sidebar.
+
 ### Changed
 
 - Ctrl+wheel zooms the canvas anywhere, even over the scrolling text of a card. The wheel alone still scrolls the card.

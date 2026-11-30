@@ -47,7 +47,8 @@ export const api = {
   deleteProject: (id: string) => request<void>('DELETE', `/projects/${enc(id)}`),
 
   listCanvases: (projectId: string) => request<CanvasRow[]>('GET', `/projects/${enc(projectId)}/canvases`),
-  createCanvas: (projectId: string, name: string) => request<CanvasRow>('POST', `/projects/${enc(projectId)}/canvases`, { name }),
+  createCanvas: (projectId: string, name: string, model?: string) =>
+    request<CanvasRow>('POST', `/projects/${enc(projectId)}/canvases`, model ? { name, model } : { name }),
   patchCanvas: (id: string, patch: { name?: string; model?: string }) => request<CanvasRow>('PATCH', `/canvases/${enc(id)}`, patch),
   deleteCanvas: (id: string) => request<void>('DELETE', `/canvases/${enc(id)}`),
   graph: (id: string) => request<CanvasGraph>('GET', `/canvases/${enc(id)}/graph`),

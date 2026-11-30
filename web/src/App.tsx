@@ -6,7 +6,9 @@ import { Composer } from './composer/Composer.tsx';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog.tsx';
 import { HealthBanner } from './components/HealthBanner.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
+import { GearIcon } from './components/icons.tsx';
 import { ThemeToggle } from './components/ThemeToggle.tsx';
+import { SettingsDialog } from './settings/SettingsDialog.tsx';
 import { useT } from './i18n/index.ts';
 import * as actions from './state/actions.ts';
 import { appStore, useApp } from './state/store.ts';
@@ -17,6 +19,7 @@ export function App() {
   const graph = useApp((s) => s.graph);
   const projects = useApp((s) => s.projects);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
+  const [settings, setSettings] = useState(false);
 
   useEffect(() => {
     void actions.loadHealth();
@@ -59,6 +62,9 @@ export function App() {
           </div>
           <div className="spacer" />
           <ThemeToggle />
+          <button className="ctl" aria-label={t('settings.title')} title={t('settings.title')} onClick={() => setSettings(true)}>
+            <GearIcon />
+          </button>
         </header>
         <HealthBanner />
         {activeCanvasId ? (
@@ -72,6 +78,7 @@ export function App() {
         )}
       </main>
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
+      <SettingsDialog open={settings} onClose={() => setSettings(false)} />
     </div>
   );
 }

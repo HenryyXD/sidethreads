@@ -27,7 +27,6 @@
   "health.dismiss": "Dismiss notice",
   "theme.toDark": "Use dark theme",
   "theme.toLight": "Use light theme",
-  "locale.switch": "Português",
   "canvas.noCanvas": "Pick a canvas in the sidebar or create a new one.",
   "canvas.empty": "Write the first question in the box below. To open a branch, select a card and ask from it.",
   "canvas.mainColumn": "Main",
@@ -69,5 +68,15 @@
   "composer.failed": "Couldn’t send: {message}",
   "model.label": "Model",
   "model.custom": "Other…",
-  "model.customPrompt": "Model name (e.g. claude-sonnet-5-5)"
+  "model.customPrompt": "Model name (e.g. claude-sonnet-5-5)",
+  "settings.title": "Settings",
+  "settings.language": "Language",
+  "settings.theme": "Theme",
+  "settings.themeDark": "Dark",
+  "settings.themeLight": "Light",
+  "settings.defaultModel": "Model for new canvases",
+  "settings.defaultModelHint": "Each canvas keeps its own model; change it next to the question box.",
+  "settings.dataDir": "Data folder",
+  "settings.dataDirUnknown": "Unavailable (server offline)",
+  "settings.close": "Close"
 }
