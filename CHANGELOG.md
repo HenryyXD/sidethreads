@@ -5,6 +5,7 @@
 ### Added
 
 - Settings panel (gear at the top right): language, theme, the model for new canvases, and the data folder (read-only, with a copy button). The language switch left the sidebar.
+- Delete a card from its ⋯ menu. The cards that follow from it go too, and so does a branch left with no cards. The confirmation says how many cards will be deleted, and an answer still streaming in any of them is stopped. Other open tabs update at once.
 
 ### Changed
 

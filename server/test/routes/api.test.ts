@@ -8,15 +8,17 @@ import { buildChildEnv } from '../../src/provider/cliArgs.ts';
 import { EventBus } from '../../src/streams/bus.ts';
 import { StreamManager } from '../../src/streams/manager.ts';
 import { FakeProvider } from '../helpers/fakeProvider.ts';
+import type { CardEvent } from '@sidethreads/shared';
 
 let app: FastifyInstance;
 let repo: Repo;
 let provider: FakeProvider;
+let bus: EventBus;
 
 function make(removedEnv: string[] = []) {
   repo = new Repo(openDb(':memory:'));
   provider = new FakeProvider();
-  const bus = new EventBus();
+  bus = new EventBus();
   const manager = new StreamManager(repo, provider, bus, { flushMs: 10 });
   return buildApp({
     repo,
@@ -127,6 +129,35 @@ describe('perguntas', () => {
     expect(provider.calls.every((call) => call.req.signal.aborted)).toBe(true);
     await new Promise((r) => setTimeout(r, 50));
     expect(provider.calls).toHaveLength(3); // o da fila não começou depois de apagado
+  });
+
+  it('excluir card leva os descendentes e para a resposta em andamento (C2)', async () => {
+    const { c } = await newCanvas();
+    const events: CardEvent[] = [];
+    bus.subscribe(c.id, (e) => events.push(e));
+    provider.auto = [{ type: 'delta', text: 'ok' }, { type: 'done' }];
+    const a = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: null, question: 'a', quote: null })).body;
+    await vi.waitFor(() => expect(repo.getCard(a.cardId)!.status).toBe('done'));
+    const b = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: a.cardId, question: 'b', quote: null })).body;
+    await vi.waitFor(() => expect(repo.getCard(b.cardId)!.status).toBe('done'));
+    const r = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: a.cardId, question: 'ramo', quote: 'trecho', branch: true })).body;
+    await vi.waitFor(() => expect(repo.getCard(r.cardId)!.status).toBe('done'));
+    provider.auto = null; // a próxima fica respondendo até ser parada
+    const s = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: r.cardId, question: 'sub', quote: null })).body;
+    await vi.waitFor(() => expect(repo.getCard(s.cardId)!.status).toBe('streaming'));
+
+    const del = await json('DELETE', `/api/cards/${r.cardId}`);
+    expect(del.status).toBe(200);
+    expect(new Set(del.body.removed)).toEqual(new Set([r.cardId, s.cardId]));
+    expect(provider.calls.at(-1)!.req.signal.aborted).toBe(true);
+    const g = (await json('GET', `/api/canvases/${c.id}/graph`)).body;
+    expect(g.cards.map((x: { id: string }) => x.id).sort()).toEqual([a.cardId, b.cardId].sort());
+    expect(g.columns.some((col: { anchorCardId: string | null }) => col.anchorCardId === a.cardId)).toBe(false);
+    expect(events.some((e) => e.kind === 'removed' && e.cardId === r.cardId)).toBe(true);
+    // a resposta parada não manda status de um card que já saiu
+    await new Promise((res) => setTimeout(res, 30));
+    expect(events.some((e) => e.kind === 'status' && e.cardId === s.cardId && e.status === 'stopped')).toBe(false);
+    expect((await json('DELETE', `/api/cards/${r.cardId}`)).status).toBe(404);
   });
 
   it('ask valida pergunta e card de origem', async () => {

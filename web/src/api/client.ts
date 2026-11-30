@@ -59,4 +59,5 @@ export const api = {
     request<void>('PUT', `/cards/${enc(id)}/position`, { x, y, pinned }),
   stop: (id: string) => request<void>('POST', `/cards/${enc(id)}/stop`),
   retry: (id: string) => request<void>('POST', `/cards/${enc(id)}/retry`),
+  deleteCard: (id: string) => request<{ removed: string[] }>('DELETE', `/cards/${enc(id)}`),
 };

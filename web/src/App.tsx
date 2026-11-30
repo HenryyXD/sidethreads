@@ -4,6 +4,7 @@ import { AskBubble } from './canvas/AskBubble.tsx';
 import { Canvas } from './canvas/Canvas.tsx';
 import { Composer } from './composer/Composer.tsx';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog.tsx';
+import { setConfirmOpener } from './components/confirmBridge.ts';
 import { HealthBanner } from './components/HealthBanner.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { GearIcon } from './components/icons.tsx';
@@ -20,6 +21,11 @@ export function App() {
   const projects = useApp((s) => s.projects);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [settings, setSettings] = useState(false);
+
+  useEffect(() => {
+    setConfirmOpener(setConfirm);
+    return () => setConfirmOpener(null);
+  }, []);
 
   useEffect(() => {
     void actions.loadHealth();

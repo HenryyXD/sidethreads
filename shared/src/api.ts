@@ -70,6 +70,8 @@ export type ErrorKind = 'not-installed' | 'not-logged-in' | 'rate-limited' | 'ap
 export type CardEvent = { seq?: number; cardId: string; canvasId: string } & (
   | { kind: 'status'; status: CardStatus; errorText?: string; errorKind?: ErrorKind }
   | { kind: 'delta'; text: string }
+  /** O card `cardId` foi excluído com os descendentes (`cardIds`, inclusive ele). */
+  | { kind: 'removed'; cardIds: string[] }
 );
 
 export interface Health {

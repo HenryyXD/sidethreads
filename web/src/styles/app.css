@@ -126,7 +126,16 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow); }
 .card.selected { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
 .card .q { padding: 10px 14px 9px; background: var(--card-head); border-bottom: 1px solid var(--line); border-radius: var(--radius-card) var(--radius-card) 0 0; font-weight: 500; font-size: 13.5px; line-height: 1.4; display: flex; gap: 9px; letter-spacing: -.005em; cursor: grab; }
-.card .q .qt { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.card .q .qt { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.card-menu { position: relative; flex: none; margin: -3px -6px -3px 0; cursor: default; }
+.card-menu > .icon-btn { font-size: 15px; line-height: 1; opacity: 0; }
+.card:hover .card-menu > .icon-btn, .card.selected .card-menu > .icon-btn, .card-menu:focus-within > .icon-btn, .card-menu > .icon-btn[aria-expanded="true"] { opacity: 1; }
+.card-menu > .icon-btn:hover { background: var(--line); color: var(--text); }
+@media (hover: none) { .card-menu > .icon-btn { opacity: 1; } }
+.card-menu .menu { position: absolute; right: 0; top: 28px; z-index: 5; min-width: 140px; padding: 4px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.5); font-weight: 400; }
+.card-menu .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text); padding: 6px 9px; border-radius: 5px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.card-menu .menu button:hover, .card-menu .menu button:focus-visible { background: var(--line); }
+.card-menu .menu button.danger { color: #e0796b; }
 .card .q .who { flex: none; width: 18px; height: 18px; border-radius: 5px; background: var(--line); color: var(--text-2); display: grid; place-items: center; font-size: 10px; font-weight: 600; margin-top: 1px; }
 .card .q .quoted { display: block; font-weight: 400; color: var(--muted); font-size: 12px; border-left: 2px solid var(--accent-line); padding-left: 7px; margin-bottom: 5px; white-space: pre-wrap; }
 .card .a { padding: 11px 14px 4px; font-family: var(--read); font-size: 14.5px; line-height: 1.58; color: var(--text); overflow-wrap: anywhere; user-select: text; cursor: text; }

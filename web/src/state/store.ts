@@ -25,6 +25,8 @@ export interface AppState {
   patchCanvas(c: CanvasRow): void;
   patchCard(id: string, patch: Partial<CardRow>): void;
   applyCardEvent(e: CardEvent): void;
+  /** Tira cards do grafo (C2), junto com os ramos que ficaram vazios. Limpa seleção e citação deles. */
+  removeCards(ids: string[]): void;
   /** Troca o grafo por um retrato do servidor e reaplica os eventos posteriores a ele. true = algum evento é de card que o retrato não tem. */
   applySnapshot(g: CanvasGraph, events: CardEvent[]): boolean;
 }
@@ -69,6 +71,10 @@ export function createAppStore() {
       const g = get().graph;
       if (!g || g.canvas.id !== e.canvasId) return;
       if (e.seq !== undefined && g.eventSeq !== undefined && e.seq <= g.eventSeq) return; // o retrato já contém
+      if (e.kind === 'removed') {
+        get().removeCards(e.cardIds);
+        return;
+      }
       const i = g.cards.findIndex((c) => c.id === e.cardId);
       if (i < 0) return;
       const prev = g.cards[i]!;
@@ -89,13 +95,29 @@ export function createAppStore() {
       }
     },
 
+    removeCards: (ids) => {
+      const g = get().graph;
+      if (!g) return;
+      const gone = new Set(ids);
+      const cards = g.cards.filter((c) => !gone.has(c.id));
+      if (cards.length === g.cards.length) return;
+      const used = new Set(cards.map((c) => c.columnId));
+      const columns = g.columns.filter((col) => col.anchorCardId === null || used.has(col.id));
+      const s = get();
+      set({
+        graph: { ...g, cards, columns },
+        selectedCardId: s.selectedCardId && gone.has(s.selectedCardId) ? null : s.selectedCardId,
+        quote: s.quote && gone.has(s.quote.cardId) ? null : s.quote,
+      });
+    },
+
     applySnapshot: (g, events) => {
       set({ graph: g });
       let unknown = false;
       for (const e of events) {
         if (e.canvasId !== g.canvas.id) continue;
         if (e.seq !== undefined && g.eventSeq !== undefined && e.seq <= g.eventSeq) continue;
-        if (!get().graph!.cards.some((c) => c.id === e.cardId)) {
+        if (e.kind !== 'removed' && !get().graph!.cards.some((c) => c.id === e.cardId)) {
           unknown = true;
           continue;
         }

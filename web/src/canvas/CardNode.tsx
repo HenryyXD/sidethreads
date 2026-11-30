@@ -1,17 +1,69 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { memo, useLayoutEffect, useRef, useState } from 'react';
+import { subtreeIds } from '@sidethreads/shared';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../api/client.ts';
+import { askConfirm } from '../components/confirmBridge.ts';
 import { CopyButton } from '../components/CopyButton.tsx';
 import { BranchIcon, QuoteIcon } from '../components/icons.tsx';
 import { Markdown } from '../components/Markdown.tsx';
 import { useT, type MessageKey } from '../i18n/index.ts';
-import { useApp } from '../state/store.ts';
+import * as actions from '../state/actions.ts';
+import { appStore, useApp } from '../state/store.ts';
 import type { CardFlowNode } from './graphToFlow.ts';
 
 const hidden = { opacity: 0, pointerEvents: 'none' as const, width: 1, height: 1, minWidth: 0, minHeight: 0, border: 0 };
 
 /** Estimativa grosseira de tokens (~4 caracteres por token). */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 4);
+
+/** Menu "⋯" do card. Por enquanto só Apagar (C2); editar e mover entram aqui depois. */
+function CardMenu({ cardId }: { cardId: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+
+  const askDelete = () => {
+    setOpen(false);
+    const g = appStore.getState().graph;
+    const n = g ? subtreeIds(g.cards, cardId).length - 1 : 0;
+    askConfirm({
+      title: n > 1 ? t('confirm.deleteCard.titleMany', { n }) : n === 1 ? t('confirm.deleteCard.titleOne') : t('confirm.deleteCard.title'),
+      body: t('confirm.deleteCard.body'),
+      onConfirm: () => void actions.deleteCard(cardId).catch(() => undefined),
+    });
+  };
+
+  return (
+    <div ref={ref} className="card-menu nodrag">
+      <button type="button" className="icon-btn" aria-label={t('card.menu')} title={t('card.menu')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        ⋯
+      </button>
+      {open && (
+        <div role="menu" className="menu">
+          <button type="button" role="menuitem" className="danger" autoFocus onClick={askDelete}>
+            {t('card.delete')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export const CardNode = memo(function CardNode({ data, selected }: NodeProps<CardFlowNode>) {
   const t = useT();
@@ -57,6 +109,7 @@ export const CardNode = memo(function CardNode({ data, selected }: NodeProps<Car
           {quote && <span className="quoted">{quote}</span>}
           {card.question}
         </div>
+        <CardMenu cardId={card.id} />
       </div>
 
       {card.status === 'queued' && !card.answer ? (

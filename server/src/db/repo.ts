@@ -161,6 +161,27 @@ export class Repo {
   }
 
   // Cards
+  /** Ids do card e de todos os descendentes (pelos pais; ramos ancorados neles entram também). */
+  cardSubtree(id: string): string[] {
+    return this.all(
+      'WITH RECURSIVE t(id) AS (SELECT id FROM cards WHERE id = ? UNION SELECT c.id FROM cards c JOIN t ON c.parent_id = t.id) SELECT id FROM t',
+      id,
+    ).map((r) => String(r.id));
+  }
+  /** Exclui o card; o banco leva junto os descendentes e as colunas ancoradas neles (ON DELETE CASCADE). */
+  deleteCard(id: string): boolean {
+    return this.transaction(() => {
+      const c = this.getCard(id);
+      if (!c) return false;
+      this.run('DELETE FROM cards WHERE id = ?', id);
+      // Um ramo que ficou sem cards some também (a coluna principal fica, mesmo vazia).
+      this.run(
+        'DELETE FROM columns WHERE canvas_id = ? AND anchor_card_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM cards WHERE cards.column_id = columns.id)',
+        c.canvasId,
+      );
+      return true;
+    });
+  }
   getCard(id: string): CardRow | null {
     const r = this.get('SELECT * FROM cards WHERE id = ?', id);
     return r ? card(r) : null;

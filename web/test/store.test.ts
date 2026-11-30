@@ -77,3 +77,24 @@ describe('applySnapshot (revisão final #1)', () => {
     expect(unknown).toBe(true);
   });
 });
+
+describe('removeCards (C2)', () => {
+  it('tira os cards, os ramos que ficaram vazios, e limpa seleção e citação', () => {
+    const s = store.getState();
+    s.setGraph({
+      ...graph([card('a'), card('b', { parentId: 'a' }), card('c', { parentId: 'b', columnId: 'R' })]),
+      columns: [
+        { id: 'M', canvasId: 'C', anchorCardId: null, quoteText: null, origin: 'native', collapsed: false, title: null, createdAt: 0 },
+        { id: 'R', canvasId: 'C', anchorCardId: 'a', quoteText: null, origin: 'native', collapsed: false, title: null, createdAt: 0 },
+      ],
+    });
+    s.selectCard('c');
+    s.setQuote({ cardId: 'b', text: 'x' });
+    store.getState().applyCardEvent({ cardId: 'b', canvasId: 'C', kind: 'removed', cardIds: ['b', 'c'] });
+    const st = store.getState();
+    expect(st.graph!.cards.map((c) => c.id)).toEqual(['a']);
+    expect(st.graph!.columns.map((c) => c.id)).toEqual(['M']);
+    expect(st.selectedCardId).toBeNull();
+    expect(st.quote).toBeNull();
+  });
+});

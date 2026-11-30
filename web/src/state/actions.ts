@@ -63,6 +63,12 @@ export async function deleteCanvas(projectId: string, id: string) {
   await loadCanvases(projectId);
 }
 
+/** Exclui o card e os descendentes (C2). O grafo local muda na hora; o SSE avisa as outras abas. */
+export async function deleteCard(id: string) {
+  const r = await api.deleteCard(id);
+  s().removeCards(r.removed);
+}
+
 export function openCanvas(id: string | null) {
   s().setActiveCanvas(id);
   try {
@@ -110,6 +116,10 @@ export function onCardEvent(e: CardEvent) {
   const g = s().graph;
   if (!g || g.canvas.id !== e.canvasId) return;
   if (inflight > 0) buffered.push(e);
+  if (e.kind === 'removed') {
+    s().applyCardEvent(e);
+    return;
+  }
   if (g.cards.some((c) => c.id === e.cardId)) {
     s().applyCardEvent(e);
     return;

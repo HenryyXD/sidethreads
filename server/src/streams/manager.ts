@@ -120,6 +120,13 @@ export class StreamManager {
     for (const a of this.active.values()) if (ids.has(a.canvasId)) a.controller.abort();
   }
 
+  /** Para os streams e tira da fila estes cards (chamar antes de excluí-los). */
+  stopCards(cardIds: string[]): void {
+    const ids = new Set(cardIds);
+    this.queue = this.queue.filter((id) => !ids.has(id));
+    for (const a of this.active.values()) if (ids.has(a.cardId)) a.controller.abort();
+  }
+
   retry(cardId: string): void {
     const card = this.repo.getCard(cardId);
     if (!card) throw new CardNotFoundError();
@@ -207,6 +214,8 @@ export class StreamManager {
     } catch {
       // canvas apagado durante o stream: nada a gravar
     }
+    // Card excluído durante o stream: o front já o tirou da tela (evento 'removed').
+    if (!this.repo.getCard(card.id)) return;
     this.bus.emit({ ...base, kind: 'status', ...final });
   }
 }

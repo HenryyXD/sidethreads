@@ -9,7 +9,18 @@ const positionBody = {
   properties: { x: { type: 'number' }, y: { type: 'number' }, pinned: { type: 'boolean' } },
 } as const;
 
-export async function cardRoutes(api: FastifyInstance, { repo, manager }: AppDeps) {
+export async function cardRoutes(api: FastifyInstance, { repo, manager, bus }: AppDeps) {
+  // Exclui o card e os descendentes: para as respostas deles antes, depois avisa as abas abertas.
+  api.delete<{ Params: IdParams }>('/cards/:id', { schema: { params: idParams } }, async (req) => {
+    const card = repo.getCard(req.params.id);
+    if (!card) throw new NotFoundError();
+    const cardIds = repo.cardSubtree(card.id);
+    manager.stopCards(cardIds);
+    repo.deleteCard(card.id);
+    bus.emit({ cardId: card.id, canvasId: card.canvasId, kind: 'removed', cardIds });
+    return { removed: cardIds };
+  });
+
   api.put<{ Params: IdParams; Body: { x: number; y: number; pinned?: boolean } }>(
     '/cards/:id/position',
     { schema: { params: idParams, body: positionBody } },
