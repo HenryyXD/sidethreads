@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Copy buttons show "Copied ✓" in green for a moment, or a visible error when the browser refuses the clipboard. Code blocks get their own copy button.
+
 ### Fixed
 
 - The light theme now survives a reload with `npm start`. The script that applies the saved theme was inline, and the Content-Security-Policy blocked it; it now loads from `/theme-init.js`.

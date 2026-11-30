@@ -1,6 +1,8 @@
 import { memo, useEffect, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useT } from '../i18n/index.ts';
+import { CopyButton } from './CopyButton.tsx';
 
 type HastNode = { type: string; value?: string; tagName?: string; properties?: Record<string, unknown>; children?: HastNode[] };
 
@@ -40,13 +42,24 @@ function CodeBlock({ code, lang, highlight }: { code: string; lang: string; high
     };
   }, [key, code, lang, highlight]);
 
-  // O HTML do Shiki é gerado a partir do texto (escapado); nunca é HTML vindo da resposta.
-  if (html) return <div dangerouslySetInnerHTML={{ __html: html }} />;
   return (
-    <pre>
-      <code>{code}</code>
-    </pre>
+    <div className="code-block">
+      {/* O HTML do Shiki é gerado a partir do texto (escapado); nunca é HTML vindo da resposta. */}
+      {html ? (
+        <div dangerouslySetInnerHTML={{ __html: html }} />
+      ) : (
+        <pre>
+          <code>{code}</code>
+        </pre>
+      )}
+      {highlight && <CodeCopy code={code} />}
+    </div>
   );
+}
+
+function CodeCopy({ code }: { code: string }) {
+  const t = useT();
+  return <CopyButton text={code} label={t('copy.code')} className="code-copy nodrag" />;
 }
 
 function components(highlight: boolean): Components {

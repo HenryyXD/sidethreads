@@ -1,6 +1,7 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../api/client.ts';
+import { CopyButton } from '../components/CopyButton.tsx';
 import { BranchIcon, QuoteIcon } from '../components/icons.tsx';
 import { Markdown } from '../components/Markdown.tsx';
 import { useT, type MessageKey } from '../i18n/index.ts';
@@ -97,11 +98,7 @@ export const CardNode = memo(function CardNode({ data, selected }: NodeProps<Car
             {expanded ? t('card.collapse') : t('card.expand')}
           </button>
         )}
-        {card.answer && !live && (
-          <button type="button" className="lnk nodrag" onClick={() => void navigator.clipboard?.writeText(card.answer)}>
-            {t('card.copy')}
-          </button>
-        )}
+        {card.answer && !live && <CopyButton text={card.answer} label={t('card.copy')} />}
         {card.status === 'error' && (
           <button type="button" className="lnk primary nodrag" onClick={() => void api.retry(card.id).catch(() => undefined)}>
             {t('card.retry')}

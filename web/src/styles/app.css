@@ -207,3 +207,11 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
   .shimmer { color: var(--text); background: none; }
   .proj .chev { transition: none; }
 }
+
+/* Copiar: retorno visível (B4) */
+.card .meta .lnk.copy-copied, .code-copy.copy-copied { color: #3fa36f; }
+.card .meta .lnk.copy-failed, .code-copy.copy-failed { color: #e0796b; }
+.copy-copied span::after { content: " ✓"; }
+.code-block { position: relative; }
+.code-copy { position: absolute; top: 6px; right: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); cursor: pointer; padding: 1px 7px; border-radius: 5px; font-family: var(--ui); font-size: 11px; opacity: 0; transition: opacity .12s; }
+.code-block:hover .code-copy, .code-copy:focus-visible, .code-copy.copy-copied, .code-copy.copy-failed { opacity: 1; }
