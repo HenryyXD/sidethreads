@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- The light theme now survives a reload with `npm start`. The script that applies the saved theme was inline, and the Content-Security-Policy blocked it; it now loads from `/theme-init.js`.
 - The model no longer acts as a coding agent with tools. SideThreads now replaces the Claude Code agent prompt (`--system-prompt`) with its own: no tools or computer access, how the `<historico>` block works, answers in Markdown. Before, it could write fake tool calls or invent command output. Input per question dropped from about 4,300 to about 1,300 tokens.
 - The CLI runs in a fixed, empty folder (`<data>/run`) instead of a new temporary folder per question, so the prompt stays the same between questions and the prompt cache can be reused.
 
