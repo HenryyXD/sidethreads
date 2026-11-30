@@ -1,10 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClaudeCodeCliProvider } from '../../src/provider/claudeCli.ts';
 import { cmdShimCommandLine, resolveCmdShim } from '../../src/provider/locateCli.ts';
+import { SYSTEM_PROMPT } from '../../src/provider/promptFormat.ts';
 import type { ProviderEvent } from '../../src/provider/types.ts';
 
 const fake = fileURLToPath(new URL('../fixtures/fake-claude.mjs', import.meta.url));
@@ -18,8 +19,9 @@ function scratch() {
   return d;
 }
 
-function provider(mode: string, report: string) {
+function provider(mode: string, report: string, runDir = path.join(scratch(), 'run')) {
   return new ClaudeCodeCliProvider({
+    runDir,
     locate: async () => ({ path: process.execPath, prefixArgs: [fake], viaCmdShim: false, version: 'fake' }),
     env: { ...process.env, FAKE_MODE: mode, FAKE_REPORT: report, ANTHROPIC_API_KEY: 'sk-test-nao-usar' },
   });
@@ -32,9 +34,10 @@ async function collect(p: ClaudeCodeCliProvider, question: string, signal = new 
 }
 
 describe('ClaudeCodeCliProvider (CLI falso)', () => {
-  it('acentos e emoji chegam intactos no stdin; flags certas; sem API key; cwd temporário apagado no fim', async () => {
+  it('acentos e emoji chegam intactos no stdin; flags certas; sem API key; pasta de trabalho fixa', async () => {
     const report = path.join(scratch(), 'r.json');
-    const evs = await collect(provider('ok', report), 'Explique a ação do coração 💡');
+    const runDir = path.join(scratch(), 'run');
+    const evs = await collect(provider('ok', report, runDir), 'Explique a ação do coração 💡');
     const r = JSON.parse(readFileSync(report, 'utf8'));
     expect(r.stdin).toContain('Explique a ação do coração 💡');
     expect(evs.filter((e) => e.type === 'delta').map((e) => e.type === 'delta' && e.text).join('')).toContain('coração 💡');
@@ -43,8 +46,10 @@ describe('ClaudeCodeCliProvider (CLI falso)', () => {
     expect(r.argv).toEqual(expect.arrayContaining(['-p', '--no-session-persistence', '--strict-mcp-config', '--disable-slash-commands']));
     expect(r.argv[r.argv.indexOf('--tools') + 1]).toBe('');
     expect(r.hasApiKey).toBe(false);
-    expect(path.basename(r.cwd)).toMatch(/^sidethreads-/);
-    expect(existsSync(r.cwd)).toBe(false);
+    expect(r.argv[r.argv.indexOf('--system-prompt') + 1]).toBe(SYSTEM_PROMPT);
+    expect(r.argv).not.toContain('--append-system-prompt');
+    expect(path.resolve(r.cwd)).toBe(path.resolve(runDir));
+    expect(readdirSync(runDir)).toEqual([]);
   });
 
   it('origem da chave ≠ plano → erro api-key-env', async () => {
@@ -79,7 +84,6 @@ describe('ClaudeCodeCliProvider (CLI falso)', () => {
     const r = JSON.parse(readFileSync(report, 'utf8'));
     expect(evs.some((e) => e.type === 'error' || e.type === 'done')).toBe(false);
     await vi.waitFor(() => expect(() => process.kill(r.pid, 0)).toThrow(), { timeout: 5000 });
-    expect(existsSync(r.cwd)).toBe(false);
   }, 15000);
 });
 

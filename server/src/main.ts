@@ -3,7 +3,7 @@ import { serverConfig } from './config.ts';
 import { openDb } from './db/open.ts';
 import { Repo } from './db/repo.ts';
 import { existsSync } from 'node:fs';
-import { dataDir, dbFile, webDir } from './paths.ts';
+import { dataDir, dbFile, runDir, webDir } from './paths.ts';
 import { ClaudeCodeCliProvider, removedEnvAtBoot } from './provider/claudeCli.ts';
 import { EventBus } from './streams/bus.ts';
 import { StreamManager } from './streams/manager.ts';
@@ -16,7 +16,7 @@ if (web && !existsSync(web)) {
 }
 const repo = new Repo(openDb(dbFile()));
 const interrupted = repo.markInterruptedOnBoot();
-const provider = new ClaudeCodeCliProvider();
+const provider = new ClaudeCodeCliProvider({ runDir: runDir() });
 const bus = new EventBus();
 const manager = new StreamManager(repo, provider, bus);
 

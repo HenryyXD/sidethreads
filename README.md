@@ -63,17 +63,17 @@ For a card, SideThreads walks up the tree from that card to the root and sends t
 ```
 claude -p --output-format stream-json --include-partial-messages --verbose \
   --no-session-persistence --tools "" --setting-sources "" --strict-mcp-config \
-  --disable-slash-commands --model <model> --append-system-prompt <format note>
+  --disable-slash-commands --model <model> --system-prompt <SideThreads prompt>
 ```
 
-No tools, no MCP servers, no settings or slash commands from your setup, and no session saved to your Claude Code history. The question goes in on stdin.
+No tools, no MCP servers, no settings or slash commands from your setup, and no session saved to your Claude Code history. `--system-prompt` replaces the Claude Code agent prompt with a short one of our own (no tools, how the history block works, answer in Markdown). The question goes in on stdin.
 
 ## Safety rules
 
 - **Plan login or nothing.** Before starting the CLI, SideThreads removes `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK` and `CLAUDE_CODE_USE_VERTEX` from its environment, and tells you if it did. If the CLI still reports any login source other than your plan, or reports none before it starts answering, the question is stopped before any text arrives.
 - **Local only.** The server binds to `127.0.0.1` and refuses to start on any other address. It only answers requests whose `Host` is a loopback name, and rejects writes from other origins, so other websites can't reach it, even through DNS rebinding. Pages are served with a strict Content-Security-Policy and `frame-ancestors 'none'`.
 - **No shell.** The CLI is spawned with an argument list, never `shell: true`. On Windows the `claude.cmd` shim is resolved to the real executable; the `cmd.exe` fallback quotes every argument and passes your question only on stdin.
-- **Hands off your Claude Code folder.** SideThreads never reads `~/.claude/.credentials.json` and never writes inside your Claude Code configuration. The CLI runs in an empty temporary folder that is deleted afterwards.
+- **Hands off your Claude Code folder.** SideThreads never reads `~/.claude/.credentials.json` and never writes inside your Claude Code configuration. The CLI runs in a fixed, empty folder inside the SideThreads data folder (`run/`).
 - **No telemetry.** The only network traffic is the Claude Code CLI talking to its own service.
 
 ## What this is NOT
