@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sand" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SideThreads: a canvas for thinking with your AI</title>
+<meta name="description" content="Ask about any passage of an answer and the reply opens as a branch beside it, so the main thread stays where you left it. Free, open source, and it runs on your computer.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SideThreads: a canvas for thinking with your AI">
+<meta property="og:description" content="Ask the side question and keep the conversation: side questions open as branches beside the answer.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f6f3ee">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<script>
+/* theme and language before the first paint: a saved choice, else the system's */
+(function () {
+  var d = document.documentElement, t = null, l = null;
+  try { t = localStorage.getItem('st-theme'); l = localStorage.getItem('st-lang'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  if (l !== 'en' && l !== 'pt') l = /^pt\b/i.test(navigator.language || '') ? 'pt' : 'en';
+  d.dataset.theme = t; d.lang = l === 'pt' ? 'pt-BR' : 'en';
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f6f3ee; --p-surface: #ece6dc; --p-ink: #1a1814; --p-muted: #5b554c;
+  --p-accent: #2f5fb8; --p-accent-ink: #ffffff; --p-action: #1a1814; --p-action-ink: #f6f3ee;
+  --p-inv-bg: #1a1814; --p-inv-surface: #26231f; --p-inv-ink: #f3efe8; --p-inv-muted: #b3ada3;
+  --p-inv-accent: #9ab8ec; --p-inv-accent-ink: #1a1814; --p-inv-action: #f3efe8; --p-inv-action-ink: #1a1814;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-text: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.018em;
+  --display-tracking-xl: -0.024em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<link rel="stylesheet" href="st.css?v=15">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+</head>
+<body>
+<!--
+  Plan
+  1. Kind: software (a local, open-source app: a branching canvas for thinking with your AI). Audience: everyday
+     AI users (students, researchers, professionals), so the tone is plain and the terminal detail sits in the FAQ.
+  2. Deal: hero centred, nav-centre, footer-dark, close-word, rhythm dark-band, buttons pill (ink), mark stack,
+     moment iris-opens, palette warm paper (an off-white ground, ink buttons, and blue kept to what the product
+     itself marks in blue: passages and branch lines), type Source Serif 4 display over Geist text (the app's
+     own reading face and UI face), radius soft. Light and dark themes, EN and PT.
+  Voice: plain, warm, exact. No claim the code does not back: today it runs through Claude Code only.
+  Main action: "Get it on GitHub".
+  Screens
+  - hero (1): the h1 is the user's situation; the window is the canvas itself, playable. It plays one branch on
+    its own (JR Pass), then leaves the second passage (Suica) to the visitor.
+  - uses (1): tabs, Study / Trip / Contract / Work; each draws the branch line from a passage to its card.
+  - how (1): the tree, the path to the root lit.
+  - privacy (1, dark band, iris-opens): on/off switches and the hub diagram.
+  - install (1): one copyable block, the plain requirement line, the roadmap in one sentence.
+  - faq (1), footer closing (close-word, footer-dark).
+-->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top" data-i18n="skip">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>SideThreads</a>
+    <nav class="nav__links" aria-label="Main" data-i18n-aria="nav">
+      <div class="nav__item"><a class="nav__link" href="#uses" data-i18n="n-uses">Use cases</a></div>
+      <div class="nav__item"><a class="nav__link" href="#how" data-i18n="n-how">How it works</a></div>
+      <div class="nav__item"><a class="nav__link" href="#privacy" data-i18n="n-privacy">Privacy</a></div>
+      <div class="nav__item"><a class="nav__link" href="#install" data-i18n="n-install">Install</a></div>
+    </nav>
+    <div class="nav__actions">
+      <button type="button" class="st-tgl st-tgl--lang" data-st-lang aria-label="Ver em português"><span>PT</span></button>
+      <button type="button" class="st-tgl" data-st-theme aria-label="Switch to dark theme">
+        <svg class="st-tgl__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="st-tgl__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a class="btn btn--primary st-nav-cta" href="https://github.com/HenryyXD/sidethreads" data-i18n="cta">Get it on GitHub</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <h1 id="hero-h" data-i18n="h1">Ask the <em>side</em> question. Keep the conversation.</h1>
+        <p class="hero__lead" data-i18n="lead">A canvas for thinking with your AI. Ask about any passage and the reply opens as a branch beside it, while the main thread stays put. Free, open source, on your computer.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="https://github.com/HenryyXD/sidethreads"><span data-i18n="cta">Get it on GitHub</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#uses" data-i18n="cta2">See it in use</a></div>
+      </div>
+      <div class="hero__window st-stage">
+        <div class="ly-piece st st-win st-app" data-ui="" data-st-play role="group" aria-label="SideThreads canvas you can try: answers are written in advance" data-i18n-aria="app-aria">
+          <div class="st-side">
+            <div class="st-side__logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg>SideThreads</div>
+            <span class="st-side__new" data-i18n="s-new">+ New canvas</span>
+            <div><p class="st-side__h" data-i18n="s-projects">Projects</p>
+              <ul>
+                <li data-i18n="s-trips">Trips</li>
+                <li class="st-sub is-on" data-i18n="s-japan">Japan in April</li>
+                <li class="st-sub" data-i18n="s-lisbon">A weekend in Lisbon</li>
+                <li data-i18n="s-study">Study</li>
+                <li data-i18n="s-home">Home</li>
+                <li data-i18n="s-work">Work</li>
+              </ul>
+            </div>
+            <div class="st-side__foot"><i></i><span data-i18n="s-conn">AI connected</span></div>
+          </div>
+          <div class="st-main">
+            <div class="st-crumb"><span class="st-win__dots"><i></i><i></i><i></i></span><span class="st-crumb__path" data-i18n="crumb"><b>Trips</b> / Japan in April</span><span class="st-win__sp"></span>
+              <div class="st-guide" aria-live="polite"><span><b></b><i class="st-guide__w" data-i18n="g1">Pick a passage</i></span><span><b></b><i class="st-guide__w" data-i18n="g2">Ask about it</i></span><span><b></b><i class="st-guide__w" data-i18n="g3">Watch it answer</i></span></div>
+            </div>
+            <div class="st-view st-grid">
+              <div class="st-sizer"><div class="st-world"></div></div>
+              <div class="st-pop" role="dialog" aria-label="Passage"><button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg><span data-i18n="pop">Ask about this</span></button></div>
+              <button type="button" class="st-new" data-i18n="newresp">New response</button>
+            </div>
+            <div class="st-comp">
+              <label class="st-comp__to" for="st-q"><span data-i18n="replying">Replying in:</span> <b>Main</b></label>
+              <div class="st-comp__line">
+                <textarea id="st-q" rows="1" aria-label="Your question" data-i18n-aria="q-aria" data-i18n-ph="q-ph" placeholder="Ask something…"></textarea>
+                <button type="button" class="st-sugg" hidden></button>
+                <button type="button" class="st-reset" hidden data-i18n="reset">Start over</button>
+                <span class="st-kbd" data-i18n="kbd">Ctrl Enter sends</span>
+                <button type="button" class="st-send" disabled data-i18n="send">Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="uses" style="--h: 1" aria-labelledby="uses-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-6" id="uses-h" data-i18n="u-h">Side questions come up <em>everywhere</em></h2>
+        <p class="span-6 start-7" data-i18n="u-p">Studying, planning a trip, reading the fine print or catching up at work: pick one to see a real passage and the branch opened from it.</p>
+      </div>
+      <div class="tabs st-tabs" role="tablist" aria-label="Use cases" data-i18n-aria="u-tabs">
+        <button class="tab" role="tab" id="t-study" aria-controls="p-study" aria-selected="true" data-i18n="t-study">Study</button>
+        <button class="tab" role="tab" id="t-trip" aria-controls="p-trip" aria-selected="false" data-i18n="t-trip">Trip planning</button>
+        <button class="tab" role="tab" id="t-lease" aria-controls="p-lease" aria-selected="false" data-i18n="t-lease">Reading a contract</button>
+        <button class="tab" role="tab" id="t-work" aria-controls="p-work" aria-selected="false" data-i18n="t-work">Work</button>
+      </div>
+      <div class="frame st st-grid st-uses">
+        <div class="st-use" role="tabpanel" id="p-study" aria-labelledby="t-study">
+          <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
+          <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="us-q">How do vaccines train the immune system?</span></div>
+            <div class="st-card__body"><p data-i18n="us-a">A vaccine shows your body a harmless piece of a pathogen. Your immune system makes antibodies against it, then keeps <span class="st-mark">memory B cells</span> that recognise the real thing, so a later infection is met in days instead of weeks.</p></div></article>
+          <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="us-bq">How long do they last?</span></div>
+            <div class="st-card__body"><p class="st-quote" data-i18n="us-quote">memory B cells</p><p data-i18n="us-ba">It depends on the vaccine. After the measles vaccine, protection usually lasts for life. For tetanus, antibody levels fall, so adults get a booster about every ten years. Memory cells tend to outlast the antibodies, which is why a booster works so fast.</p></div></article>
+        </div>
+        <div class="st-use" role="tabpanel" id="p-trip" aria-labelledby="t-trip" hidden>
+          <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
+          <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ut-q">Plan a 10-day trip to Japan in April</span></div>
+            <div class="st-card__body"><p data-i18n="ut-a">Days 5 to 8 are for Kyoto. Start one morning at <span class="st-mark">Fushimi Inari</span>, then walk Arashiyama’s bamboo grove in the afternoon. Keep a whole day for Nara and its deer park, about an hour away by train.</p></div></article>
+          <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ut-bq">How early should I go?</span></div>
+            <div class="st-card__body"><p class="st-quote">Fushimi Inari</p><p data-i18n="ut-ba">Before 8 a.m. if you can. The shrine never closes, and the lower gates are quiet at dawn. By mid-morning the first stretch is packed. Most visitors turn back at the Yotsutsuji crossing, about 45 minutes up, which also has the best view of the city.</p></div></article>
+        </div>
+        <div class="st-use" role="tabpanel" id="p-lease" aria-labelledby="t-lease" hidden>
+          <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
+          <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ul-q">What am I agreeing to in this lease?</span></div>
+            <div class="st-card__body"><p data-i18n="ul-a">A 12-month lease at a fixed rent, with a deposit of two months. You and your roommate sign as co-tenants with <span class="st-mark">joint and several liability</span>. Repairs from normal wear are the landlord’s; damage you cause is yours.</p></div></article>
+          <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ul-bq">Do I pay if my roommate doesn’t?</span></div>
+            <div class="st-card__body"><p class="st-quote" data-i18n="ul-quote">joint and several liability</p><p data-i18n="ul-ba">Usually, yes. Joint and several liability lets the landlord ask any one tenant for the whole rent, not just a share. You could then try to recover your roommate’s part from them. Rules differ by country and state, so check yours or ask a tenants’ advice service.</p></div></article>
+        </div>
+        <div class="st-use" role="tabpanel" id="p-work" aria-labelledby="t-work" hidden>
+          <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
+          <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="uw-q">Summarise the launch update for my manager</span></div>
+            <div class="st-card__body"><p data-i18n="uw-a">The launch is still set for the 14th. Design is done and the help articles are in review. The <span class="st-mark">critical path</span> runs through three steps, and the first of them is two days late.</p></div></article>
+          <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="uw-bq">What’s on it right now?</span></div>
+            <div class="st-card__body"><p class="st-quote" data-i18n="uw-quote">critical path</p><p data-i18n="uw-ba">The payment review, then the app store submission, then the launch email. Each one waits on the one before, so the two days lost on the payment review push the launch to the 16th unless it comes back early. The help articles can slip without moving the date.</p></div></article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how" style="--h: 1" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="how-h" data-i18n="h-h">Only the <em>path</em> goes to your AI</h2>
+          <p class="t-lead" data-i18n="h-p">Ask in a branch and SideThreads walks up the tree to the first question, then sends those cards in order with your new one. Sibling branches stay out, so answers stay focused and the main thread never fills up with detours.</p>
+          <ul class="facts">
+            <li data-i18n="h-f1">The main thread runs down one column</li>
+            <li data-i18n="h-f2">Branches open beside the passage they came from</li>
+            <li data-i18n="h-f3">Up to three questions run at once</li>
+          </ul>
+          <a class="link" href="https://github.com/HenryyXD/sidethreads#how-the-context-works" data-i18n="h-link">Read how the context is built</a>
+        </div>
+        <div class="frame frame--split span-6 start-7 st st-grid" role="img" aria-label="A tree of six cards: the path from one branch up to the first question is lit and sent, three other cards are left out" data-i18n-aria="h-aria">
+          <div class="st-tree" data-ly-steps="420" data-ly-hold="2400" aria-hidden="true">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path class="st-e" vector-effect="non-scaling-stroke" d="M30 16 V44"/>
+              <path class="st-e" vector-effect="non-scaling-stroke" d="M30 44 V72"/>
+              <path class="st-e" vector-effect="non-scaling-stroke" d="M30 16 C52 16 50 22 72 22"/>
+              <path class="st-e" vector-effect="non-scaling-stroke" d="M30 16 C52 16 50 47 72 47"/>
+              <path class="st-e" vector-effect="non-scaling-stroke" d="M30 44 C52 44 50 76 72 76"/>
+              <path class="st-e st-e--lit" vector-effect="non-scaling-stroke" pathLength="1" d="M72 76 C50 76 52 44 30 44" data-step data-step-at="1"/>
+              <path class="st-e st-e--lit" vector-effect="non-scaling-stroke" pathLength="1" d="M30 44 V16" data-step data-step-at="3"/>
+            </svg>
+            <div class="st-node" style="left:30%;top:16%"><b data-i18n="tn1">Plan 10 days in Japan</b><span data-i18n="tmain">Main</span><i class="st-node__lit" data-step data-step-at="4"></i></div>
+            <div class="st-node" style="left:30%;top:44%"><b data-i18n="tn2">What should I book first?</b><span data-i18n="tmain">Main</span><i class="st-node__lit" data-step data-step-at="2"></i></div>
+            <div class="st-node is-dim" style="left:30%;top:72%"><b data-i18n="tn3">Best ramen in Osaka?</b><span data-i18n="tmain">Main</span></div>
+            <div class="st-node is-dim" style="left:72%;top:22%"><b data-i18n="tn4">Is the JR Pass worth it?</b><span data-i18n="tbranch">Branch</span></div>
+            <div class="st-node is-dim" style="left:72%;top:47%"><b data-i18n="tn5">Suica in Kyoto?</b><span data-i18n="tbranch">Branch</span></div>
+            <div class="st-node" style="left:72%;top:76%"><b data-i18n="tn6">Gion or near the station?</b><span data-i18n="tasking">Branch, asking</span><i class="st-node__lit" data-step data-step-at="0"></i></div>
+            <div class="st-sent" data-step data-step-at="5"><i></i><span data-i18n="tsent">3 cards sent, 3 left out</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="privacy" style="--h: 1" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="privacy-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-6" id="privacy-h" data-i18n="p-h">Your canvases stay on <em>your</em> computer</h2>
+        <p class="span-6 start-7 t-lead" data-i18n="p-p">SideThreads is a small app you run yourself. Every canvas is saved in one file in your home folder, and the only thing that leaves your computer is each question, on its way to your AI.</p>
+      </div>
+      <div class="grid st-priv">
+        <div class="span-6 st st-switches">
+          <ul>
+            <li><span data-i18n="p-s1">Runs on your computer</span><span class="st-onoff is-on"><span class="st-sw"></span><span data-i18n="on">On</span></span></li>
+            <li><span data-i18n="p-s2">Account needed</span><span class="st-onoff"><span class="st-sw"></span><span data-i18n="no">No</span></span></li>
+            <li><span data-i18n="p-s3">Telemetry and analytics</span><span class="st-onoff"><span class="st-sw"></span><span data-i18n="off">Off</span></span></li>
+            <li><span data-i18n="p-s4">Open source, MIT license</span><span class="st-onoff is-on"><span class="st-sw"></span><span data-i18n="yes">Yes</span></span></li>
+          </ul>
+          <a class="link" href="https://github.com/HenryyXD/sidethreads" data-i18n="p-link">Read every line on GitHub</a>
+        </div>
+        <div class="span-6 panel st-hub">
+          <div class="dg" data-diagram='{"layout": "hub", "alt": "SideThreads connects your browser, your AI and one file on your computer.", "center": {"label": "SideThreads", "icon": "ui:git-branch"}, "spokes": [{"label": "Your browser", "icon": "ui:app-window"}, {"label": "Your AI", "icon": "ui:message-square"}, {"label": "One local file", "icon": "sqlite"}]}' data-diagram-pt='{"layout": "hub", "alt": "O SideThreads liga seu navegador, sua IA e um arquivo no seu computador.", "center": {"label": "SideThreads", "icon": "ui:git-branch"}, "spokes": [{"label": "Seu navegador", "icon": "ui:app-window"}, {"label": "Sua IA", "icon": "ui:message-square"}, {"label": "Um arquivo local", "icon": "sqlite"}]}'></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="install" style="--h: 1" aria-labelledby="install-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="install-h" data-i18n="i-h">Set it up in <em>a few</em> minutes</h2>
+          <p class="t-lead" data-i18n="i-p">Download the code from GitHub, open its folder in a terminal and run these two commands. Then open the address it prints in your browser.</p>
+          <p class="st-needs" data-i18n="i-needs">You need Node.js 22.5 or newer and Claude Code signed in. Today SideThreads reaches your AI through Claude Code; other AI providers and a desktop app are on the roadmap.</p>
+          <a class="link" href="https://github.com/HenryyXD/sidethreads" data-i18n="i-link">Download the code from GitHub</a>
+        </div>
+        <div class="frame span-6 start-7 st-install">
+          <div class="st st-term">
+            <div class="st-term__bar"><span class="st-win__dots"><i></i><i></i><i></i></span><span data-i18n="i-term">Terminal, in the sidethreads folder</span><span class="st-win__sp"></span><button type="button" class="btn btn--secondary st-copy" data-st-copy="npm install&#10;npm start" data-i18n="copy">Copy</button></div>
+            <pre><span><span class="c-p">$</span> <span class="c-f">npm install</span></span>
+<span><span class="c-p">$</span> <span class="c-f">npm start</span></span>
+<span><span class="c-ok">✓</span> <span class="c-m">SideThreads on</span> http://127.0.0.1:4317</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" style="--h: 1" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-4">
+          <h2 id="faq-h" data-i18n="f-h">Common <em>questions</em></h2>
+          <p data-i18n="f-p">Something missing? Ask on GitHub, where the code and the issues live.</p>
+          <ul class="faq-needs">
+            <li><a class="link" href="https://github.com/HenryyXD/sidethreads/issues"><img class="ic ic-24" src="assets/icons/github.svg" alt="" width="24" height="24" loading="lazy"><span data-i18n="f-l1">Open an issue on GitHub</span></a></li>
+            <li><a class="link" href="https://github.com/HenryyXD/sidethreads#readme"><img class="ic ic-24 st-ic-ink" src="assets/icons/ui-terminal.svg" alt="" width="24" height="24" loading="lazy"><span data-i18n="f-l2">Read the README</span></a></li>
+          </ul>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3 data-i18n="q1">Does it work with ChatGPT or Gemini?</h3><p data-i18n="a1">Not yet. Today it runs through Claude Code, on the Claude plan you already have. Other providers are on the roadmap.</p></div>
+          <div class="faq__item"><h3 data-i18n="q2">Do I need an API key?</h3><p data-i18n="a2">No. It uses the sign-in Claude Code already has, so questions count against your plan, never a metered bill.</p></div>
+          <div class="faq__item"><h3 data-i18n="q3">What does the AI see?</h3><p data-i18n="a3">Only the cards on the path to your question. It gets no tools, so it cannot open your files or run anything.</p></div>
+          <div class="faq__item"><h3 data-i18n="q4">Where are my canvases stored?</h3><p data-i18n="a4">In one SQLite file in your home folder. Nothing is synced or uploaded; copy the file and you have a backup.</p></div>
+          <div class="faq__item"><h3 data-i18n="q5">What runs under the hood?</h3><p data-i18n="a5">A small Node server on 127.0.0.1. Each question starts the Claude Code CLI in print mode with tools, MCP servers and your settings turned off. The README lists every flag.</p></div>
+          <div class="faq__item"><h3 data-i18n="q6">Is it made by Anthropic?</h3><p data-i18n="a6">No. It is an independent open-source project under the MIT license.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h" data-i18n="c-h">Your next side question has <em>a place</em></h2><p class="t-lead" data-i18n="c-p">Free under the MIT license. Download it from GitHub and open your first canvas.</p></div>
+        <a class="btn btn--primary" href="https://github.com/HenryyXD/sidethreads"><span data-i18n="cta">Get it on GitHub</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">SideThreads</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>SideThreads</a>
+          <p class="footer__lede" data-i18n="c-lede">A canvas for thinking with your AI.</p>
+        </div>
+        <div class="span-3 footer__col"><h3 data-i18n="c-prod">Product</h3><ul><li><a href="#top" data-i18n="c-try">Try it</a></li><li><a href="#uses" data-i18n="n-uses">Use cases</a></li><li><a href="#how" data-i18n="n-how">How it works</a></li><li><a href="#privacy" data-i18n="n-privacy">Privacy</a></li><li><a href="#install" data-i18n="n-install">Install</a></li></ul></div>
+        <div class="span-3 footer__col"><h3 data-i18n="c-proj">Project</h3><ul><li><a href="https://github.com/HenryyXD/sidethreads">GitHub</a></li><li><a href="https://github.com/HenryyXD/sidethreads/blob/main/LICENSE" data-i18n="c-lic">License</a></li><li><a href="https://github.com/HenryyXD/sidethreads/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/HenryyXD/sidethreads/blob/main/SECURITY.md" data-i18n="c-sec">Security</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span data-i18n="legal">&copy; 2026 SideThreads. Not affiliated with Anthropic or any AI provider.</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="i18n.js?v=15"></script>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script type="module" src="st.js?v=15"></script>
+</body>
+</html>

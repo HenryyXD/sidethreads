@@ -89,6 +89,7 @@ No tools, no MCP servers, no settings or slash commands from your setup, and no 
 - **Organize:** tidy the layout, collapse branches, move cards between columns.
 - **Search** across projects and canvases.
 - **Desktop package** so you don't need Node or a terminal.
+- **Other providers**, last: any AI, including API keys and local models, once everything above is done.
 
 ## Development
 
