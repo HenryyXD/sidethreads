@@ -37,8 +37,8 @@
 :root {
   --p-bg: #f6f3ee; --p-surface: #ece6dc; --p-ink: #1a1814; --p-muted: #5b554c;
   --p-accent: #2f5fb8; --p-accent-ink: #ffffff; --p-action: #1a1814; --p-action-ink: #f6f3ee;
-  --p-inv-bg: #1a1814; --p-inv-surface: #26231f; --p-inv-ink: #f3efe8; --p-inv-muted: #b3ada3;
-  --p-inv-accent: #9ab8ec; --p-inv-accent-ink: #1a1814; --p-inv-action: #f3efe8; --p-inv-action-ink: #1a1814;
+  --p-inv-bg: #12151a; --p-inv-surface: #1a1e24; --p-inv-ink: #eef1f5; --p-inv-muted: #a3acb8;
+  --p-inv-accent: #8db1ff; --p-inv-accent-ink: #12151a; --p-inv-action: #eef1f5; --p-inv-action-ink: #12151a;
   --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
   --font-text: "Geist", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -48,8 +48,7 @@
 }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="assets/diagrams/diagram.css">
-<link rel="stylesheet" href="st.css?v=15">
+<link rel="stylesheet" href="st.css?v=16">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -73,7 +72,7 @@
     its own (JR Pass), then leaves the second passage (Suica) to the visitor.
   - uses (1): tabs, Study / Trip / Contract / Work; each draws the branch line from a passage to its card.
   - how (1): the tree, the path to the root lit.
-  - privacy (1, dark band, iris-opens): on/off switches and the hub diagram.
+  - privacy (1, dark band, iris-opens): plain facts and a flow of what stays on the computer and what leaves.
   - install (1): one copyable block, the plain requirement line, the roadmap in one sentence.
   - faq (1), footer closing (close-word, footer-dark).
 -->
@@ -235,23 +234,43 @@
 
   <section class="section ground-inverse" id="privacy" style="--h: 1" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="privacy-h">
     <div class="wrap">
-      <div class="grid">
-        <h2 class="span-6" id="privacy-h" data-i18n="p-h">Your canvases stay on <em>your</em> computer</h2>
-        <p class="span-6 start-7 t-lead" data-i18n="p-p">SideThreads is a small app you run yourself. Every canvas is saved in one file in your home folder, and the only thing that leaves your computer is each question, on its way to your AI.</p>
-      </div>
       <div class="grid st-priv">
-        <div class="span-6 st st-switches">
-          <ul>
-            <li><span data-i18n="p-s1">Runs on your computer</span><span class="st-onoff is-on"><span class="st-sw"></span><span data-i18n="on">On</span></span></li>
-            <li><span data-i18n="p-s2">Account needed</span><span class="st-onoff"><span class="st-sw"></span><span data-i18n="no">No</span></span></li>
-            <li><span data-i18n="p-s3">Telemetry and analytics</span><span class="st-onoff"><span class="st-sw"></span><span data-i18n="off">Off</span></span></li>
-            <li><span data-i18n="p-s4">Open source, MIT license</span><span class="st-onoff is-on"><span class="st-sw"></span><span data-i18n="yes">Yes</span></span></li>
-          </ul>
+        <div class="span-6 st-priv__text">
+          <h2 id="privacy-h" data-i18n="p-h">Your canvases stay on <em>your</em> computer</h2>
+          <p class="t-lead" data-i18n="p-p">SideThreads is a small app you run yourself. Every canvas is saved in one file in your home folder, and the only thing that leaves your computer is each question, on its way to your AI.</p>
+          <dl class="st-facts">
+            <div><dt data-i18n="p-s1">Where it runs</dt><dd data-i18n="p-v1">Your computer</dd></div>
+            <div><dt data-i18n="p-s2">Account</dt><dd data-i18n="p-v2">None needed</dd></div>
+            <div><dt data-i18n="p-s3">Telemetry and analytics</dt><dd data-i18n="p-v3">None</dd></div>
+            <div><dt data-i18n="p-s4">Source code</dt><dd data-i18n="p-v4">Open, MIT license</dd></div>
+          </dl>
           <a class="link" href="https://github.com/HenryyXD/sidethreads" data-i18n="p-link">Read every line on GitHub</a>
         </div>
-        <div class="span-6 panel st-hub">
-          <div class="dg" data-diagram='{"layout": "hub", "alt": "SideThreads connects your browser, your AI and one file on your computer.", "center": {"label": "SideThreads", "icon": "ui:git-branch"}, "spokes": [{"label": "Your browser", "icon": "ui:app-window"}, {"label": "Your AI", "icon": "ui:message-square"}, {"label": "One local file", "icon": "sqlite"}]}' data-diagram-pt='{"layout": "hub", "alt": "O SideThreads liga seu navegador, sua IA e um arquivo no seu computador.", "center": {"label": "SideThreads", "icon": "ui:git-branch"}, "spokes": [{"label": "Seu navegador", "icon": "ui:app-window"}, {"label": "Sua IA", "icon": "ui:message-square"}, {"label": "Um arquivo local", "icon": "sqlite"}]}'></div>
-        </div>
+        <figure class="span-6 st-flow" aria-labelledby="flow-cap">
+          <div class="st-flow__stage">
+            <svg class="st-flow__wires" viewBox="0 0 600 560" aria-hidden="true">
+              <rect class="st-flow__box" x="24" y="24" width="360" height="512" rx="18"/>
+              <path id="fw-nav" class="st-flow__wire" d="M130 130 C 200 130, 180 280, 250 280"/>
+              <path id="fw-db" class="st-flow__wire" d="M250 280 C 180 280, 200 430, 130 430"/>
+              <path id="fw-ai" class="st-flow__wire st-flow__wire--out" d="M250 280 H 520"/>
+              <g class="st-flow__pulses">
+                <circle r="5" class="st-flow__q"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.18;1" calcMode="linear"><mpath href="#fw-nav"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.18;.19;1"/></circle>
+                <circle r="5" class="st-flow__q"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.18;.38;1" calcMode="linear"><mpath href="#fw-ai"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.179;.18;.38;.39;1"/></circle>
+                <circle r="5" class="st-flow__a"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="1;1;0;0" keyTimes="0;.5;.7;1" calcMode="linear"><mpath href="#fw-ai"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.499;.5;.7;.71;1"/></circle>
+                <circle r="5" class="st-flow__a"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="1;1;0;0" keyTimes="0;.7;.86;1" calcMode="linear"><mpath href="#fw-nav"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.699;.7;.86;.87;1"/></circle>
+                <circle r="5" class="st-flow__s"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.7;.86;1" calcMode="linear"><mpath href="#fw-db"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.699;.7;.86;.87;1"/></circle>
+              </g>
+            </svg>
+            <span class="st-flow__here" data-i18n="p-here">Your computer</span>
+            <div class="st-flow__node st-flow__node--side" style="--x:21.7%;--y:23.2%"><svg class="st-flow__ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4M2 8h20M6 4v4"/></svg><span><b data-i18n="p-n1">Your browser</b><small>127.0.0.1</small></span></div>
+            <div class="st-flow__node st-flow__node--hub" style="--x:41.7%;--y:50%"><svg class="st-flow__ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6M18 9a9 9 0 0 1-9 9"/></svg><span><b>SideThreads</b><small data-i18n="p-n2s">local server</small></span></div>
+            <div class="st-flow__node st-flow__node--side" style="--x:21.7%;--y:76.8%"><svg class="st-flow__ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg><span><b data-i18n="p-n3">Your canvases</b><small data-i18n="p-n3s">one SQLite file</small></span></div>
+            <div class="st-flow__node st-flow__node--out" style="--x:86.7%;--y:50%"><svg class="st-flow__ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b data-i18n="p-n4">Your AI</b><small data-i18n="p-n4s">via Claude Code</small></span></div>
+            <span class="st-flow__tag" data-i18n="p-tag">only the question</span>
+            <button type="button" class="st-flow__pause" aria-pressed="false" data-i18n-aria="p-pause" aria-label="Pause the animation"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="st-pz" d="M3.5 2v8M8.5 2v8"/><path class="st-play" d="M3.5 1.5v9l7-4.5z"/></svg></button>
+          </div>
+          <figcaption id="flow-cap" class="sr-only" data-i18n="p-cap">Your browser and your canvases file stay on your computer with SideThreads; only the question goes out to your AI, and the answer comes back.</figcaption>
+        </figure>
       </div>
     </div>
   </section>
@@ -327,11 +346,10 @@
   </div>
 </footer>
 
-<script type="module" src="i18n.js?v=15"></script>
+<script type="module" src="i18n.js?v=16"></script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
-<script type="module" src="assets/diagrams/mount.js"></script>
-<script type="module" src="st.js?v=15"></script>
+<script type="module" src="st.js?v=16"></script>
 </body>
 </html>

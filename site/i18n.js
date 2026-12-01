@@ -52,8 +52,11 @@ const PT = {
 
   'p-h': 'Seus canvases ficam no <em>seu</em> computador',
   'p-p': 'O SideThreads é um app pequeno que você mesmo roda. Cada canvas fica salvo em um arquivo na sua pasta pessoal, e a única coisa que sai do seu computador é cada pergunta, a caminho da sua IA.',
-  'p-s1': 'Roda no seu computador', 'p-s2': 'Precisa de conta', 'p-s3': 'Telemetria e analytics', 'p-s4': 'Código aberto, licença MIT',
-  'on': 'Sim', 'no': 'Não', 'off': 'Desligada', 'yes': 'Sim',
+  'p-s1': 'Onde roda', 'p-s2': 'Conta', 'p-s3': 'Telemetria e análises', 'p-s4': 'Código-fonte',
+  'p-v1': 'No seu computador', 'p-v2': 'Não precisa', 'p-v3': 'Nenhuma', 'p-v4': 'Aberto, licença MIT',
+  'p-here': 'Seu computador', 'p-n1': 'Seu navegador', 'p-n2s': 'servidor local', 'p-n3': 'Seus canvases', 'p-n3s': 'um arquivo SQLite',
+  'p-n4': 'Sua IA', 'p-n4s': 'pelo Claude Code', 'p-tag': 'só a pergunta', 'p-pause': 'Pausar a animação',
+  'p-cap': 'Seu navegador e o arquivo dos seus canvases ficam no seu computador com o SideThreads; só a pergunta sai para a sua IA, e a resposta volta.',
   'p-link': 'Leia cada linha no GitHub',
 
   'i-h': 'Instale em <em>poucos</em> minutos',

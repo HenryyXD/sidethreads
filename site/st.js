@@ -1,7 +1,7 @@
 /* The SideThreads canvas in the hero, played by the visitor or on its own: the real canvas flow with
    answers written in advance (no model behind this page). It opens one branch by itself (JR Pass),
    then leaves the second passage (Suica) to the visitor. Also draws the branch lines of the use-case tabs. */
-import { lang } from './i18n.js?v=15';
+import { lang } from './i18n.js?v=16';
 
 const T = {
   en: {
@@ -473,3 +473,14 @@ if (uses) {
   document.fonts && document.fonts.ready.then(() => draw(current(), false));
   draw(current(), false);
 }
+
+// the privacy flow: its pulses run on SVG animation; the button pauses and resumes them
+document.querySelectorAll('.st-flow').forEach(f => {
+  const svg = f.querySelector('.st-flow__wires'), b = f.querySelector('.st-flow__pause');
+  if (!svg || !b) return;
+  b.addEventListener('click', () => {
+    const paused = b.getAttribute('aria-pressed') !== 'true';
+    if (paused) svg.pauseAnimations(); else svg.unpauseAnimations();
+    b.setAttribute('aria-pressed', String(paused));
+  });
+});
