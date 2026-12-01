@@ -325,7 +325,7 @@ html[data-theme="dark"] .st-pop { background: #262b33; }
 }
 
 /* ------------------------------------------------------------------ install: one block to copy, on the hero's painted ground */
-.frame.st-install { display: grid; place-items: center; min-height: clamp(440px, 68svh, 640px); padding: var(--s-6); border-radius: var(--r-3, 16px);
+.frame.st-install { display: grid; place-items: center; min-height: clamp(360px, 48svh, 460px); padding: var(--s-6); border-radius: var(--r-3, 16px);
   background:
     radial-gradient(55% 75% at 12% 18%, rgba(240, 184, 140, .75), transparent 62%),
     radial-gradient(45% 70% at 88% 22%, rgba(160, 190, 238, .7), transparent 60%),

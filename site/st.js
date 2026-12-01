@@ -1,7 +1,7 @@
 /* The SideThreads canvas in the hero, played by the visitor or on its own: the real canvas flow with
    answers written in advance (no model behind this page). It opens one branch by itself (JR Pass),
    then leaves the second passage (Suica) to the visitor. Also draws the branch lines of the use-case tabs. */
-import { lang } from './i18n.js?v=16';
+import { lang } from './i18n.js?v=17';
 
 const T = {
   en: {
