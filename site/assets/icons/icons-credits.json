@@ -84,6 +84,17 @@
     "markUrl": "https://www.sqlite.org/"
   },
   {
+    "file": "ui-app-window.svg",
+    "icon": "ui:app-window",
+    "name": "App Window",
+    "kind": "line",
+    "source": "@iconify-json/lucide@1.2.100",
+    "author": "Lucide Contributors",
+    "licence": "ISC",
+    "url": "https://github.com/lucide-icons/lucide",
+    "trademark": false
+  },
+  {
     "file": "ui-copy.svg",
     "icon": "ui:copy",
     "name": "Copy",

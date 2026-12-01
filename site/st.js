@@ -1,7 +1,7 @@
 /* The SideThreads canvas in the hero, played by the visitor or on its own: the real canvas flow with
    answers written in advance (no model behind this page). It opens one branch by itself (JR Pass),
    then leaves the second passage (Suica) to the visitor. Also draws the branch lines of the use-case tabs. */
-import { lang } from './i18n.js?v=12';
+import { lang } from './i18n.js?v=15';
 
 const T = {
   en: {
@@ -361,7 +361,12 @@ function play(app) {
     if (demoOff) return;
     const v = view.getBoundingClientRect(), r = card.getBoundingClientRect();
     const over = r.bottom - v.bottom + 16;
-    if (over > 0) view.scrollTop += Math.min(over, Math.max(0, r.top - v.top - 12));
+    if (over <= 0) return;
+    let to = view.scrollTop + Math.min(over, Math.max(0, r.top - v.top - 12));
+    /* a branch beside the main card: keep the main card's title in view */
+    const m = world.querySelector('.st-card--main').getBoundingClientRect();
+    if (r.left >= m.right - 4) to = Math.min(to, view.scrollTop + m.top - v.top - 8);
+    if (to > view.scrollTop) view.scrollTop = to;
   }
   function done() {
     if (busy) return;

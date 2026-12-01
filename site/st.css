@@ -229,11 +229,11 @@ html[data-theme="dark"] .st-pop { background: #3a3631; }
 
 /* ------------------------------------------------------------------ use cases: one passage, one branch, one line */
 .st-tabs { margin-top: var(--s-6); }
-.frame.st-uses { display: block; padding: 0; margin-top: var(--s-5); height: clamp(380px, 52svh, 460px); }
+.frame.st-uses { display: block; padding: 0; margin-top: var(--s-5); height: clamp(400px, 44svh, 440px); }
 .frame.st-uses > .st-use { position: absolute; inset: 0; }
 .frame.st-uses > .st-use[hidden] { display: none; }
-.st-use .st-card--main { left: 5%; top: 44px; width: 43%; max-width: 460px; }
-.st-use .st-card--branch { left: 55%; top: 120px; width: 40%; max-width: 430px; }
+.st-use .st-card--main { left: 5%; top: 40px; width: 43%; max-width: 460px; }
+.st-use .st-card--branch { left: 55%; top: 96px; width: 40%; max-width: 430px; }
 .st-use .st-card { z-index: 1; }
 .st-use .st-wire path { stroke-width: 2.5; }
 .st-use .st-wire__dot { r: 5px; }
