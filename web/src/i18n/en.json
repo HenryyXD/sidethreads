@@ -39,6 +39,7 @@
   "canvas.zoomIn": "Zoom in",
   "canvas.zoomOut": "Zoom out",
   "canvas.fit": "Fit all",
+  "canvas.organize": "Organize cards",
   "card.expand": "Expand",
   "card.collapse": "Collapse",
   "card.tokens": "~{n} tokens",

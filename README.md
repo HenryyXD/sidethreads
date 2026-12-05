@@ -54,6 +54,7 @@ Open **http://127.0.0.1:4317**. Create a project, then a canvas, and type your f
 | Delete a card | **⋯** at the top right of the card, then **Delete…**. The cards that follow from it are deleted too. |
 | See what an answer used | **⋯** → **Details**: model, time, tokens, the equivalent API cost (not charged on the plan) and which cards went as context. |
 | Pick a model | The model menu sets it per canvas (Sonnet, Opus, Haiku or any model name your CLI accepts). New canvases start with the model chosen in Settings (gear icon). |
+| Keep it tidy | Cards lay themselves out as a tree and make room when an answer grows. Drag a card to pin it where you want it; **Organize cards** (in the zoom controls) lays everything out again. |
 | Move around | Drag the canvas, zoom with the wheel or the buttons, use the minimap, and use the arrow keys to move between cards. The view never moves on its own while you're reading; a **New response** pill takes you there when you want. |
 
 Answers stream token by token, with Markdown, tables and syntax-highlighted code. Up to three questions run at once; the rest wait in a queue. The interface comes in English and Portuguese, with dark and light themes; switch both in Settings.

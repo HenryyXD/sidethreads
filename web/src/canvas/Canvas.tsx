@@ -1,4 +1,4 @@
-import type { CanvasGraph } from '@sidethreads/shared';
+import { layoutTree, type CanvasGraph } from '@sidethreads/shared';
 import {
   getNodesBounds,
   MiniMap,
@@ -14,7 +14,7 @@ import {
 } from '@xyflow/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client.ts';
-import { FitIcon, MinusIcon, PlusIcon } from '../components/icons.tsx';
+import { FitIcon, MinusIcon, OrganizeIcon, PlusIcon } from '../components/icons.tsx';
 import { useT } from '../i18n/index.ts';
 import { appStore, useApp } from '../state/store.ts';
 import { BranchEdge } from './BranchEdge.tsx';
@@ -22,7 +22,6 @@ import { setRevealer } from './camera.ts';
 import { CardNode } from './CardNode.tsx';
 import { graphToFlow, type CardFlowNode } from './graphToFlow.ts';
 import { NewResponsePill } from './NewResponsePill.tsx';
-import { placeUnplaced, settlePlacements } from './placement.ts';
 import { clampViewport, fitViewport, overlayInsets, viewLimits, zoomAt, type Insets, type Rect, type Size } from './viewportLimits.ts';
 
 const nodeTypes: NodeTypes = { card: CardNode };
@@ -47,7 +46,7 @@ export function Canvas() {
   );
 }
 
-function ZoomControls({ onFit }: { onFit: () => void }) {
+function ZoomControls({ onFit, onOrganize }: { onFit: () => void; onOrganize: () => void }) {
   const t = useT();
   const flow = useReactFlow();
   const { zoom } = useViewport();
@@ -61,6 +60,9 @@ function ZoomControls({ onFit }: { onFit: () => void }) {
       </button>
       <button type="button" title={t('canvas.fit')} aria-label={t('canvas.fit')} onClick={onFit}>
         <FitIcon />
+      </button>
+      <button type="button" title={t('canvas.organize')} aria-label={t('canvas.organize')} data-testid="organize" onClick={onOrganize}>
+        <OrganizeIcon />
       </button>
       <div className="pct">{Math.round(zoom * 100)}%</div>
     </div>
@@ -93,19 +95,52 @@ function Flow({ graph }: { graph: CanvasGraph }) {
     setNodes((ns) => changes.applyTo(ns));
   }, []);
 
-  // Coloca cards novos (x nulo) usando as alturas medidas. Cada card é colocado uma vez (ver settlePlacements).
-  const placed = useRef(new Map<string, { x: number; y: number }>());
+  // Automatic layout (B1): the tree is recomputed with the measured heights whenever something grows
+  // (streaming, syntax highlighting, retry). Dragged (pinned) cards stay put. Only what moved is saved, batched.
   const flow = useReactFlow();
   const nodesReady = useNodesInitialized();
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
+  const heightKey = nodes.map((n) => `${n.id}:${Math.round(n.measured?.height ?? 0)}`).join('|');
+  const pendingSave = useRef(new Map<string, { x: number; y: number }>());
+  const saveTimerPos = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flushPositions = useCallback(() => {
+    saveTimerPos.current = null;
+    const batch = [...pendingSave.current];
+    pendingSave.current.clear();
+    for (const [id, p] of batch) void api.setCardPosition(id, p.x, p.y, false).catch(() => undefined);
+  }, []);
+  const applyLayout = useCallback(
+    (ignorePinned: boolean) => {
+      const h = new Map(nodesRef.current.map((n) => [n.id, n.measured?.height]));
+      const pos = layoutTree(graph.columns, graph.cards, (id) => h.get(id), { ignorePinned });
+      const { patchCard } = appStore.getState();
+      for (const c of graph.cards) {
+        const p = pos.get(c.id);
+        if (!p) continue;
+        const x = Math.round(p.x);
+        const y = Math.round(p.y);
+        const moved = c.x === null || c.y === null || Math.abs(c.x - x) >= 1 || Math.abs(c.y - y) >= 1;
+        const unpin = ignorePinned && c.pinned;
+        if (!moved && !unpin) continue;
+        patchCard(c.id, { x, y, ...(ignorePinned ? { pinned: false } : {}) });
+        pendingSave.current.set(c.id, { x, y });
+      }
+      if (pendingSave.current.size > 0 && !saveTimerPos.current) saveTimerPos.current = setTimeout(flushPositions, ignorePinned ? 0 : 400);
+    },
+    [graph, flushPositions],
+  );
   useEffect(() => {
-    if (nodes.length > 0 && !nodesReady) return;
-    const todo = placeUnplaced(graph, (id) => flow.getInternalNode(id)?.measured.height);
-    if (todo.length === 0) return;
-    const { apply, persist } = settlePlacements(todo, placed.current);
-    const { patchCard } = appStore.getState();
-    for (const p of apply) patchCard(p.id, { x: p.x, y: p.y, pinned: false });
-    for (const p of persist) void api.setCardPosition(p.id, p.x, p.y, false).catch(() => undefined);
-  }, [graph, nodes, nodesReady, flow]);
+    if (nodesRef.current.length > 0 && !nodesReady) return;
+    applyLayout(false);
+  }, [applyLayout, heightKey, nodesReady]);
+  useEffect(
+    () => () => {
+      if (saveTimerPos.current) clearTimeout(saveTimerPos.current);
+      flushPositions();
+    },
+    [flushPositions],
+  );
 
   // Tamanho da área do canvas e altura do compositor (que cobre o rodapé). O compositor é irmão do viewport.
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -151,6 +186,11 @@ function Flow({ graph }: { graph: CanvasGraph }) {
     },
     [bounds, insets, view, flow],
   );
+
+  const organize = useCallback(() => {
+    applyLayout(true);
+    setTimeout(() => fit(), 60);
+  }, [applyLayout, fit]);
 
   // Primeira vez com tudo medido: sem câmera salva, enquadra; com câmera salva, só a traz de volta para
   // dentro dos limites (ex.: salva numa janela larga e aberta numa estreita, F4).
@@ -255,7 +295,7 @@ function Flow({ graph }: { graph: CanvasGraph }) {
       >
         {showMinimap && <MiniMap pannable zoomable position="bottom-right" />}
       </ReactFlow>
-      <ZoomControls onFit={() => fit()} />
+      <ZoomControls onFit={() => fit()} onOrganize={organize} />
       <NewResponsePill />
     </div>
   );

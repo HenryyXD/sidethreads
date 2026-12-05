@@ -25,6 +25,14 @@ export const FitIcon = ({ size = 12 }: { size?: number }) => (
   </svg>
 );
 
+export const OrganizeIcon = ({ size = 12 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <rect x="2" y="2.5" width="5" height="4" rx="1" stroke="currentColor" strokeWidth="1.4" />
+    <rect x="9" y="9.5" width="5" height="4" rx="1" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M4.5 6.5v3.5h4.5M7 4.5h4v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
+);
+
 export const ChevIcon = () => (
   <svg className="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
     <path d="m3.5 2 3 3-3 3" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
