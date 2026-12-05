@@ -167,7 +167,7 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .card .a ol { list-style: decimal; }
 .card .a li::marker { color: var(--muted); }
 .card .a li { margin: 2px 0; }
-.card .a a { color: var(--accent); }
+.card .a a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .card .a blockquote { margin: 0 0 9px; padding-left: 10px; border-left: 2px solid var(--line-strong); color: var(--text-2); }
 .card .a code { font-family: var(--mono); font-size: 12.5px; background: var(--card-head); border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; }
 .card .a pre { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card-head); overflow-x: auto; font-size: 12.5px; line-height: 1.5; }

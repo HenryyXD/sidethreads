@@ -4,7 +4,6 @@
   "sidebar.projects": "Projetos",
   "sidebar.newProject": "Novo projeto",
   "sidebar.newCanvas": "Novo canvas",
-  "sidebar.projectLabel": "Projeto {name}, {n} canvas",
   "sidebar.rename": "Renomear",
   "sidebar.delete": "Apagar",
   "sidebar.empty": "Crie um projeto para começar.",

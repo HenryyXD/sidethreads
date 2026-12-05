@@ -108,7 +108,9 @@ function Flow({ graph }: { graph: CanvasGraph }) {
     saveTimerPos.current = null;
     const batch = [...pendingSave.current];
     pendingSave.current.clear();
-    for (const [id, p] of batch) void api.setCardPosition(id, p.x, p.y, false).catch(() => undefined);
+    // Cards deleted while the save was waiting would answer 404 (and show up as a console error).
+    const alive = new Set(appStore.getState().graph?.cards.map((c) => c.id));
+    for (const [id, p] of batch) if (alive.has(id)) void api.setCardPosition(id, p.x, p.y, false).catch(() => undefined);
   }, []);
   const applyLayout = useCallback(
     (ignorePinned: boolean) => {

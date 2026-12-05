@@ -157,7 +157,6 @@ export function Sidebar({ confirm }: { confirm: (r: ConfirmRequest) => void }) {
                   <button
                     className="row-main"
                     aria-expanded={isOpen}
-                    aria-label={t('sidebar.projectLabel', { name: p.name, n: list?.length ?? 0 })}
                     onClick={() => toggle(p.id)} onDoubleClick={() => setEditing({ kind: 'project', id: p.id })}>
                     <ChevIcon />
                     <span className="name">{p.name}</span>

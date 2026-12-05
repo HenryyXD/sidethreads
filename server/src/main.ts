@@ -5,6 +5,7 @@ import { Repo } from './db/repo.ts';
 import { existsSync } from 'node:fs';
 import { dataDir, dbFile, runDir, webDir } from './paths.ts';
 import { ClaudeCodeCliProvider, removedEnvAtBoot } from './provider/claudeCli.ts';
+import { FakeProvider } from './provider/fakeProvider.ts';
 import { EventBus } from './streams/bus.ts';
 import { StreamManager } from './streams/manager.ts';
 
@@ -16,7 +17,11 @@ if (web && !existsSync(web)) {
 }
 const repo = new Repo(openDb(dbFile()));
 const interrupted = repo.markInterruptedOnBoot();
-const provider = new ClaudeCodeCliProvider({ runDir: runDir() });
+// SIDETHREADS_PROVIDER=fake: respostas fixas, sem CLI (testes ponta a ponta). Qualquer outro valor usa o CLI real.
+const useFake = process.env.SIDETHREADS_PROVIDER === 'fake';
+const cliProvider = new ClaudeCodeCliProvider({ runDir: runDir() });
+const provider = useFake ? new FakeProvider() : cliProvider;
+if (useFake) console.warn('SIDETHREADS_PROVIDER=fake: as respostas são de mentira (só para testes).');
 const bus = new EventBus();
 const manager = new StreamManager(repo, provider, bus);
 
@@ -27,7 +32,8 @@ const app = buildApp({
   logger: true,
   webDir: web,
   health: async () => {
-    const cli = await provider.locate();
+    if (useFake) return { cli: { path: 'fake', version: 'fake' }, removedEnv: [], dataDir: dataDir() };
+    const cli = await cliProvider.locate();
     return { cli: cli && { path: cli.path, version: cli.version }, removedEnv: removedEnvAtBoot, dataDir: dataDir() };
   },
 });
