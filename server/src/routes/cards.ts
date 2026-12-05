@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import type { CardDetails } from '@sidethreads/shared';
 import type { AppDeps } from '../app.ts';
 import { NotFoundError, idParams, type IdParams } from './schemas.ts';
 
@@ -19,6 +20,15 @@ export async function cardRoutes(api: FastifyInstance, { repo, manager, bus }: A
     repo.deleteCard(card.id);
     bus.emit({ cardId: card.id, canvasId: card.canvasId, kind: 'removed', cardIds });
     return { removed: cardIds };
+  });
+
+  // Detalhes do card (C4): execuções e os cards que foram de contexto. Carregado só quando o painel abre.
+  api.get<{ Params: IdParams }>('/cards/:id/details', { schema: { params: idParams } }, async (req): Promise<CardDetails> => {
+    const card = repo.getCard(req.params.id);
+    if (!card) throw new NotFoundError();
+    const runs = repo.listRuns(card.id);
+    const context = (runs[0]?.contextCardIds ?? []).map((id) => ({ id, question: repo.getCard(id)?.question ?? null }));
+    return { cardId: card.id, createdAt: card.createdAt, runs, context };
   });
 
   api.put<{ Params: IdParams; Body: { x: number; y: number; pinned?: boolean } }>(

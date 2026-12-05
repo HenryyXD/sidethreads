@@ -1,6 +1,6 @@
-import { buildContext, type CardNode, type ColumnInfo } from '@sidethreads/shared';
+import { buildContext, contextPath, type CardNode, type ColumnInfo } from '@sidethreads/shared';
 import type { CardRow, Repo } from '../db/repo.ts';
-import type { ModelProvider, ProviderErrorKind } from '../provider/types.ts';
+import type { ModelProvider, ProviderErrorKind, RunUsage } from '../provider/types.ts';
 import type { EventBus } from './bus.ts';
 
 export class BusyColumnError extends Error {
@@ -170,12 +170,19 @@ export class StreamManager {
     const columns = new Map<string, ColumnInfo>(g.columns.map((c) => [c.id, c]));
     const col = columns.get(card.columnId);
     const quote = col?.quoteText && card.parentId === col.anchorCardId ? col.quoteText : null;
-    return buildContext(cards, columns, card.parentId, card.question, quote);
+    return {
+      messages: buildContext(cards, columns, card.parentId, card.question, quote),
+      contextCardIds: contextPath(cards, card.parentId).map((c) => c.id),
+    };
   }
 
   private async run(card: CardRow, a: Active) {
     const signal = a.controller.signal;
     const base = { cardId: card.id, canvasId: card.canvasId };
+    const startedAt = Date.now();
+    let contextCardIds: string[] = [];
+    let usage: RunUsage | undefined;
+    let metaModel: string | undefined;
     this.repo.setStatus(card.id, 'streaming');
     this.bus.emit({ ...base, kind: 'status', status: 'streaming' });
 
@@ -188,13 +195,18 @@ export class StreamManager {
     const timer = setInterval(flush, this.flushMs);
     let final: { status: 'done' | 'stopped' | 'error'; errorText?: string; errorKind?: ProviderErrorKind } = { status: 'error', errorText: 'o stream terminou sem resposta' };
     try {
-      const messages = this.contextFor(card);
+      const ctx = this.contextFor(card);
+      contextCardIds = ctx.contextCardIds;
+      const messages = ctx.messages;
       for await (const ev of this.provider.stream({ messages, model: card.model, signal })) {
         if (signal.aborted) break;
         if (ev.type === 'delta') {
           a.pending += ev.text;
           this.bus.emit({ ...base, kind: 'delta', text: ev.text });
+        } else if (ev.type === 'meta') {
+          metaModel = ev.model;
         } else if (ev.type === 'done') {
+          usage = ev.usage;
           final = { status: 'done' };
           break;
         } else if (ev.type === 'error') {
@@ -216,6 +228,22 @@ export class StreamManager {
     }
     // Card excluído durante o stream: o front já o tirou da tela (evento 'removed').
     if (!this.repo.getCard(card.id)) return;
+    try {
+      this.repo.insertRun(card.id, {
+        startedAt,
+        durationMs: Date.now() - startedAt,
+        status: final.status,
+        model: metaModel ?? usage?.model ?? card.model,
+        inputTokens: usage?.inputTokens ?? null,
+        outputTokens: usage?.outputTokens ?? null,
+        cacheReadTokens: usage?.cacheReadTokens ?? null,
+        cacheWriteTokens: usage?.cacheWriteTokens ?? null,
+        costUsd: usage?.costUsd ?? null,
+        contextCardIds,
+      });
+    } catch {
+      // o registro da execução é só informativo: não derruba a resposta
+    }
     this.bus.emit({ ...base, kind: 'status', ...final });
   }
 }

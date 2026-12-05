@@ -160,6 +160,34 @@ describe('perguntas', () => {
     expect((await json('DELETE', `/api/cards/${r.cardId}`)).status).toBe(404);
   });
 
+  it('detalhes do card: execuções com tokens, custo e o contexto usado (C4)', async () => {
+    const { c } = await newCanvas();
+    const usage = { model: 'modelo-x', inputTokens: 5, outputTokens: 40, cacheReadTokens: 900, cacheWriteTokens: 300, costUsd: 0.0012 };
+    // o init diz o modelo da resposta; o modelUsage pode trazer outro (chamada interna do CLI)
+    provider.auto = [{ type: 'meta', model: 'modelo-x', authSource: 'plan' }, { type: 'delta', text: 'ok' }, { type: 'done', usage: { ...usage, model: 'modelo-interno' } }];
+    const a = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: null, question: 'primeira', quote: null })).body;
+    await vi.waitFor(() => expect(repo.getCard(a.cardId)!.status).toBe('done'));
+    const b = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: a.cardId, question: 'segunda', quote: null })).body;
+    await vi.waitFor(() => expect(repo.getCard(b.cardId)!.status).toBe('done'));
+
+    const d = await json('GET', `/api/cards/${b.cardId}/details`);
+    expect(d.status).toBe(200);
+    expect(d.body.runs).toHaveLength(1);
+    expect(d.body.runs[0]).toMatchObject({ status: 'done', model: 'modelo-x', inputTokens: 5, outputTokens: 40, cacheReadTokens: 900, cacheWriteTokens: 300, costUsd: 0.0012, contextCardIds: [a.cardId] });
+    expect(d.body.runs[0].durationMs).toBeGreaterThanOrEqual(0);
+    expect(d.body.context).toEqual([{ id: a.cardId, question: 'primeira' }]);
+
+    // parada: registra a execução sem tokens
+    provider.auto = null;
+    const s2 = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: b.cardId, question: 'terceira', quote: null })).body;
+    await vi.waitFor(() => expect(repo.getCard(s2.cardId)!.status).toBe('streaming'));
+    await json('POST', `/api/cards/${s2.cardId}/stop`);
+    await vi.waitFor(() => expect(repo.getCard(s2.cardId)!.status).toBe('stopped'));
+    const d2 = (await json('GET', `/api/cards/${s2.cardId}/details`)).body;
+    expect(d2.runs[0]).toMatchObject({ status: 'stopped', inputTokens: null, costUsd: null, contextCardIds: [a.cardId, b.cardId] });
+    expect((await json('GET', '/api/cards/nada/details')).status).toBe(404);
+  });
+
   it('ask valida pergunta e card de origem', async () => {
     const { c } = await newCanvas();
     expect((await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: null, question: '   ', quote: null })).status).toBe(400);

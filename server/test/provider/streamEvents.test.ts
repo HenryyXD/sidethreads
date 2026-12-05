@@ -27,9 +27,29 @@ describe('parseStreamLine (stream real)', () => {
     expect(meta && meta.type === 'meta' && meta.model).toBeTruthy();
   });
 
-  it('o último evento é done', () => {
-    expect(events.at(-1)).toEqual({ type: 'done' });
+  it('o último evento é done, com o uso informado pelo CLI (C4)', () => {
+    expect(events.at(-1)).toEqual({
+      type: 'done',
+      usage: { model: 'claude-haiku-5-5', inputTokens: 2, outputTokens: 26, cacheReadTokens: 649, cacheWriteTokens: 3367, costUsd: 0.0006930900000000002 },
+    });
     expect(events.filter((e) => e.type === 'done')).toHaveLength(1);
+  });
+});
+
+describe('uso no result (C4)', () => {
+  it('com mais de um modelo, fica o que gerou mais saída', () => {
+    const line = JSON.stringify({
+      type: 'result', subtype: 'success', is_error: false, total_cost_usd: 0.005,
+      usage: { input_tokens: 2, output_tokens: 105, cache_read_input_tokens: 0, cache_creation_input_tokens: 1023 },
+      modelUsage: { 'modelo-pequeno': { outputTokens: 12 }, 'modelo-grande': { outputTokens: 105 } },
+    });
+    expect(parseStreamLine(line)).toEqual([
+      { type: 'done', usage: { model: 'modelo-grande', inputTokens: 2, outputTokens: 105, cacheReadTokens: 0, cacheWriteTokens: 1023, costUsd: 0.005 } },
+    ]);
+  });
+
+  it('sem usage, done sem uso', () => {
+    expect(parseStreamLine('{"type":"result","subtype":"success"}')).toEqual([{ type: 'done' }]);
   });
 });
 

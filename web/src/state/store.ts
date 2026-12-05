@@ -14,6 +14,8 @@ export interface AppState {
   health: Health | 'offline' | null;
   /** Tipo do último erro de cada card (só chega pelo SSE; não é salvo no banco). */
   errorKinds: Record<string, ErrorKind>;
+  /** Card com o painel de detalhes aberto (C4). */
+  detailsCardId: string | null;
 
   setProjects(p: ProjectRow[]): void;
   setCanvases(projectId: string, list: CanvasRow[]): void;
@@ -27,6 +29,7 @@ export interface AppState {
   applyCardEvent(e: CardEvent): void;
   /** Tira cards do grafo (C2), junto com os ramos que ficaram vazios. Limpa seleção e citação deles. */
   removeCards(ids: string[]): void;
+  openDetails(id: string | null): void;
   /** Troca o grafo por um retrato do servidor e reaplica os eventos posteriores a ele. true = algum evento é de card que o retrato não tem. */
   applySnapshot(g: CanvasGraph, events: CardEvent[]): boolean;
 }
@@ -41,14 +44,16 @@ export function createAppStore() {
     quote: null,
     health: null,
     errorKinds: {},
+    detailsCardId: null,
 
     setProjects: (projects) => set({ projects }),
     setCanvases: (projectId, list) => set((s) => ({ canvases: { ...s.canvases, [projectId]: list } })),
     setActiveCanvas: (activeCanvasId) =>
-      set((s) => (s.activeCanvasId === activeCanvasId ? s : { activeCanvasId, graph: null, selectedCardId: null, quote: null })),
+      set((s) => (s.activeCanvasId === activeCanvasId ? s : { activeCanvasId, graph: null, selectedCardId: null, quote: null, detailsCardId: null })),
     setGraph: (graph) => set({ graph }),
     selectCard: (selectedCardId) => set({ selectedCardId }),
     setQuote: (quote) => set({ quote }),
+    openDetails: (detailsCardId) => set({ detailsCardId }),
     setHealth: (health) => set({ health }),
 
     patchCanvas: (c) =>

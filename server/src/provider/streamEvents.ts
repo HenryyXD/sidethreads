@@ -1,4 +1,4 @@
-import type { AuthSource, ProviderErrorKind, ProviderEvent } from './types.ts';
+import type { AuthSource, ProviderErrorKind, ProviderEvent, RunUsage } from './types.ts';
 
 export function classifyError(text: string): ProviderErrorKind {
   if (/not recognized|não é reconhecido|ENOENT|command not found|cannot find/i.test(text)) return 'not-installed';
@@ -26,6 +26,41 @@ function messageText(msg: unknown): string {
   return msg.content
     .map((b) => (isObj(b) && b.type === 'text' && typeof b.text === 'string' ? b.text : ''))
     .join('');
+}
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+/**
+ * Palpite do modelo pelo `modelUsage`, só para quando faltar o `init`: o CLI também lista chamadas internas
+ * (um Haiku que às vezes gera mais saída que a resposta), então o modelo certo é o do `init`.
+ */
+function mainModel(mu: unknown): string | undefined {
+  if (!isObj(mu)) return undefined;
+  let best: string | undefined;
+  let bestOut = -1;
+  for (const [name, v] of Object.entries(mu)) {
+    const out = isObj(v) ? num(v.outputTokens) : 0;
+    if (out > bestOut) {
+      best = name;
+      bestOut = out;
+    }
+  }
+  return best;
+}
+
+function usageFrom(o: Record<string, unknown>): RunUsage | undefined {
+  const u = o.usage;
+  if (!isObj(u)) return undefined;
+  const cost = o.total_cost_usd;
+  const model = mainModel(o.modelUsage);
+  return {
+    ...(model ? { model } : {}),
+    inputTokens: num(u.input_tokens),
+    outputTokens: num(u.output_tokens),
+    cacheReadTokens: num(u.cache_read_input_tokens),
+    cacheWriteTokens: num(u.cache_creation_input_tokens),
+    ...(typeof cost === 'number' && Number.isFinite(cost) ? { costUsd: cost } : {}),
+  };
 }
 
 /** Traduz uma linha do `--output-format stream-json` em eventos do provider. Nunca lança. */
@@ -63,7 +98,8 @@ export function parseStreamLine(line: string): ProviderEvent[] {
         const message = typeof o.result === 'string' && o.result ? o.result : String(o.subtype ?? 'erro');
         return [{ type: 'error', kind: classifyError(message), message }];
       }
-      return [{ type: 'done' }];
+      const usage = usageFrom(o);
+      return [usage ? { type: 'done', usage } : { type: 'done' }];
     }
     default:
       return [];

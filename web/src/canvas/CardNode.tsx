@@ -16,7 +16,7 @@ const hidden = { opacity: 0, pointerEvents: 'none' as const, width: 1, height: 1
 /** Estimativa grosseira de tokens (~4 caracteres por token). */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 4);
 
-/** Menu "⋯" do card. Por enquanto só Apagar (C2); editar e mover entram aqui depois. */
+/** Menu "⋯" do card: Detalhes (C4) e Apagar (C2). Editar e mover entram aqui depois. */
 function CardMenu({ cardId }: { cardId: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -56,7 +56,18 @@ function CardMenu({ cardId }: { cardId: string }) {
       </button>
       {open && (
         <div role="menu" className="menu">
-          <button type="button" role="menuitem" className="danger" autoFocus onClick={askDelete}>
+          <button
+            type="button"
+            role="menuitem"
+            autoFocus
+            onClick={() => {
+              setOpen(false);
+              appStore.getState().openDetails(cardId);
+            }}
+          >
+            {t('card.details')}
+          </button>
+          <button type="button" role="menuitem" className="danger" onClick={askDelete}>
             {t('card.delete')}
           </button>
         </div>

@@ -6,6 +6,7 @@
 
 - Settings panel (gear at the top right): language, theme, the model for new canvases, and the data folder (read-only, with a copy button). The language switch left the sidebar.
 - Delete a card from its ⋯ menu. The cards that follow from it go too, and so does a branch left with no cards. The confirmation says how many cards will be deleted, and an answer still streaming in any of them is stopped. Other open tabs update at once.
+- Card details (⋯ → Details): the model that answered, when, how long it took, input tokens (new, read from cache, written to cache), output tokens, and the equivalent API cost the CLI reports, which your plan doesn't charge. It also lists the cards that were sent as context, and clicking one takes you there. Details are kept for answers given from this version on, one record per attempt (new `card_runs` table).
 
 ### Changed
 

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
-import type { CanvasGraph, CanvasRow, CardRow, CardStatus, ColumnRow, Origin, ProjectRow, Viewport } from '@sidethreads/shared';
+import type { CanvasGraph, CanvasRow, CardRow, CardRun, CardStatus, ColumnRow, Origin, ProjectRow, Viewport } from '@sidethreads/shared';
 
 export type { CanvasGraph, CanvasRow, CardRow, ColumnRow, ProjectRow, Viewport } from '@sidethreads/shared';
 
@@ -241,6 +241,38 @@ export class Repo {
   /** Zera a resposta e devolve o card para a fila (Tentar de novo). */
   resetForRetry(id: string): void {
     this.run("UPDATE cards SET answer = '', error_text = NULL, status = 'queued' WHERE id = ?", id);
+  }
+  insertRun(cardId: string, r: CardRun): void {
+    this.run(
+      'INSERT INTO card_runs (card_id, started_at, duration_ms, status, model, input_tokens, output_tokens, cache_read, cache_write, cost_usd, context_card_ids_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      cardId, r.startedAt, r.durationMs, r.status, r.model, r.inputTokens, r.outputTokens, r.cacheReadTokens, r.cacheWriteTokens, r.costUsd,
+      JSON.stringify(r.contextCardIds),
+    );
+  }
+  /** Execuções do card, mais recente primeiro. */
+  listRuns(cardId: string): CardRun[] {
+    const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+    return this.all('SELECT * FROM card_runs WHERE card_id = ? ORDER BY started_at DESC, id DESC', cardId).map((r) => {
+      let ids: string[] = [];
+      try {
+        const parsed: unknown = JSON.parse(String(r.context_card_ids_json));
+        if (Array.isArray(parsed)) ids = parsed.filter((x): x is string => typeof x === 'string');
+      } catch {
+        // linha antiga ou corrompida: sem contexto
+      }
+      return {
+        startedAt: Number(r.started_at),
+        durationMs: Number(r.duration_ms),
+        status: String(r.status) as CardRun['status'],
+        model: String(r.model),
+        inputTokens: n(r.input_tokens),
+        outputTokens: n(r.output_tokens),
+        cacheReadTokens: n(r.cache_read),
+        cacheWriteTokens: n(r.cache_write),
+        costUsd: n(r.cost_usd),
+        contextCardIds: ids,
+      };
+    });
   }
   /** Ao subir o servidor: nada está rodando, então streaming/queued viram stopped. */
   markInterruptedOnBoot(): number {

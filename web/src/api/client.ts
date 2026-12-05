@@ -1,4 +1,4 @@
-import type { CanvasGraph, CanvasRow, Health, ProjectRow, Viewport } from '@sidethreads/shared';
+import type { CanvasGraph, CanvasRow, CardDetails, Health, ProjectRow, Viewport } from '@sidethreads/shared';
 
 export class ApiError extends Error {
   constructor(
@@ -59,5 +59,6 @@ export const api = {
     request<void>('PUT', `/cards/${enc(id)}/position`, { x, y, pinned }),
   stop: (id: string) => request<void>('POST', `/cards/${enc(id)}/stop`),
   retry: (id: string) => request<void>('POST', `/cards/${enc(id)}/retry`),
+  cardDetails: (id: string) => request<CardDetails>('GET', `/cards/${enc(id)}/details`),
   deleteCard: (id: string) => request<{ removed: string[] }>('DELETE', `/cards/${enc(id)}`),
 };

@@ -99,6 +99,25 @@ dialog.settings select { justify-self: start; min-width: 200px; }
 dialog.settings .hint { margin: 0; font-size: 12px; color: var(--muted); }
 dialog.settings .data-dir { display: flex; gap: 8px; }
 dialog.settings .data-dir input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius-ctl); background: var(--bg); color: var(--text-2); font-family: var(--mono); font-size: 11.5px; }
+dialog.details { width: min(520px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; }
+dialog.details .details-q { color: var(--text-2); font-size: 13px; margin: 0 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+dialog.details .details-grid { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 12px; font-size: 13px; }
+dialog.details dt { color: var(--muted); }
+dialog.details dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
+dialog.details .mono { font-family: var(--mono); font-size: 12px; }
+dialog.details .sub { color: var(--muted); font-size: 12px; }
+dialog.details .tag { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; color: var(--text-2); }
+dialog.details .cost { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+dialog.details .cost b { color: var(--text); font-weight: 500; }
+dialog.details h3 { margin: 4px 0 6px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+dialog.details .hint { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+dialog.details .ctx { margin: 0 0 12px; padding-left: 20px; font-size: 12.5px; display: grid; gap: 2px; }
+dialog.details .ctx .lnk { border: 0; background: none; padding: 1px 0; color: var(--accent); cursor: pointer; text-align: left; font: inherit; }
+dialog.details .ctx .lnk:hover { text-decoration: underline; }
+dialog.details .ctx .gone { color: var(--muted); font-style: italic; }
+dialog.details .runs { margin: 0 0 12px; font-size: 12px; color: var(--text-2); }
+dialog.details .runs summary { cursor: pointer; color: var(--text-2); }
+dialog.details .runs ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
 dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .btn-danger { height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-ctl); background: #c4473a; color: #fff; cursor: pointer; font-weight: 500; }
 .btn-danger:hover { background: #b03c30; }
