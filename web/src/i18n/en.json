@@ -130,5 +130,10 @@
   "error.forbidden": "The request was blocked: SideThreads only answers from this computer.",
   "error.invalid": "The request was not valid.",
   "error.internal": "Something went wrong in SideThreads. Try again.",
-  "error.offline": "Can't reach the SideThreads server. Is it still running?"
+  "error.offline": "Can't reach the SideThreads server. Is it still running?",
+  "toast.dismiss": "Dismiss",
+  "toast.retryFailed": "Couldn't try again: {message}",
+  "toast.stopFailed": "Couldn't stop: {message}",
+  "canvas.noProject": "Create a project in the sidebar first, then a canvas inside it.",
+  "card.quotedPassage": "Quoted passage:"
 }

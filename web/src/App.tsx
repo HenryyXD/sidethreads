@@ -9,6 +9,7 @@ import { EditDialog } from './cardops/EditDialog.tsx';
 import { MoveDialog } from './cardops/MoveDialog.tsx';
 import { CardDetailsDialog } from './details/CardDetailsDialog.tsx';
 import { HealthBanner } from './components/HealthBanner.tsx';
+import { Toasts } from './components/Toasts.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { GearIcon } from './components/icons.tsx';
 import { ThemeToggle } from './components/ThemeToggle.tsx';
@@ -22,6 +23,7 @@ export function App() {
   const activeCanvasId = useApp((s) => s.activeCanvasId);
   const graph = useApp((s) => s.graph);
   const projects = useApp((s) => s.projects);
+  const projectsLoaded = useApp((s) => s.projectsLoaded);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [settings, setSettings] = useState(false);
 
@@ -83,13 +85,14 @@ export function App() {
             <AskBubble />
           </>
         ) : (
-          <div className="empty-state">{t('canvas.noCanvas')}</div>
+          <div className="empty-state">{projectsLoaded && projects.length === 0 ? t('canvas.noProject') : t('canvas.noCanvas')}</div>
         )}
       </main>
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
       <CardDetailsDialog />
       <EditDialog />
       <MoveDialog />
+      <Toasts />
       <SettingsDialog open={settings} onClose={() => setSettings(false)} />
     </div>
   );

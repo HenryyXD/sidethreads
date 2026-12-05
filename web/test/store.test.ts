@@ -98,3 +98,25 @@ describe('removeCards (C2)', () => {
     expect(st.quote).toBeNull();
   });
 });
+
+describe('avisos e eventos de mudança', () => {
+  it('o evento changed não mexe no grafo local (quem recebe recarrega)', () => {
+    const before = store.getState().graph;
+    store.getState().applyCardEvent({ cardId: 'a', canvasId: 'C', kind: 'changed' });
+    expect(store.getState().graph).toBe(before);
+  });
+
+  it('toasts: empilha no máximo 3 e dispensa por id', () => {
+    const s = store.getState();
+    for (const t of ['1', '2', '3', '4']) s.pushToast(t);
+    expect(store.getState().toasts.map((x) => x.text)).toEqual(['2', '3', '4']);
+    store.getState().dismissToast(store.getState().toasts[0]!.id);
+    expect(store.getState().toasts.map((x) => x.text)).toEqual(['3', '4']);
+  });
+
+  it('projectsLoaded só vira true depois da primeira lista', () => {
+    expect(store.getState().projectsLoaded).toBe(false);
+    store.getState().setProjects([]);
+    expect(store.getState().projectsLoaded).toBe(true);
+  });
+});

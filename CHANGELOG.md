@@ -11,6 +11,8 @@
 - Edit a question (⋯ → Edit question…). Saving creates a new branch next to the card with the edited question and answers it, and the original stays, as in ChatGPT. A card with nothing after it can also be replaced: the question changes and it is answered again in place. The very first question can only be replaced, and only while nothing follows it.
 - Move a card (⋯ → Move to…): pick another card as its new parent. The card and everything that follows from it move together, and a card can't be moved under itself or its own descendants. Answers already given stay as they are; future questions use the new path as context, and the dialog says so.
 - Error messages from the server now arrive with a stable code and show in the language of the interface.
+- Toasts: if Try again or Stop fails, you now see a message instead of nothing.
+- With no project yet, the empty canvas area says to create a project first.
 
 ### Changed
 
@@ -21,6 +23,8 @@
 
 ### Fixed
 
+- Stopping an answer kills the whole process group on Linux and macOS (SIGTERM, then SIGKILL after 2 s), and the Windows `taskkill` has a time limit and a fallback, so a stuck CLI can't be left behind.
+- A quoted passage on a card is announced as such to screen readers, and shows in full on hover.
 - The light theme now survives a reload with `npm start`. The script that applies the saved theme was inline, and the Content-Security-Policy blocked it; it now loads from `/theme-init.js`.
 - The model no longer acts as a coding agent with tools. SideThreads now replaces the Claude Code agent prompt (`--system-prompt`) with its own: no tools or computer access, how the `<historico>` block works, answers in Markdown. Before, it could write fake tool calls or invent command output. Input per question dropped from about 4,300 to about 1,300 tokens.
 - The CLI runs in a fixed, empty folder (`<data>/run`) instead of a new temporary folder per question, so the prompt stays the same between questions and the prompt cache can be reused.

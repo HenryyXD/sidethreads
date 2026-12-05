@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api/client.ts';
+import { errorText } from '../api/errors.ts';
 import { revealCard } from '../canvas/camera.ts';
 import { CloseIcon } from '../components/icons.tsx';
 import { ModelSelect } from '../components/ModelSelect.tsx';
@@ -71,14 +72,14 @@ export function Composer() {
       appStore.getState().selectCard(r.cardId);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setError(t('composer.busyError'));
-      else setError(t('composer.failed', { message: e instanceof Error ? e.message : String(e) }));
+      else setError(t('composer.failed', { message: errorText(e) }));
     } finally {
       setSending(false);
     }
   };
 
   const stop = () => {
-    if (target?.busy && target.cardId) void api.stop(target.cardId).catch(() => undefined);
+    if (target?.busy && target.cardId) void actions.stopCard(target.cardId);
   };
 
   latest.current = {

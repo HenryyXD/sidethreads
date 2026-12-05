@@ -1,7 +1,6 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { subtreeIds } from '@sidethreads/shared';
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { api } from '../api/client.ts';
 import { askConfirm } from '../components/confirmBridge.ts';
 import { CopyButton } from '../components/CopyButton.tsx';
 import { BranchIcon, QuoteIcon } from '../components/icons.tsx';
@@ -150,7 +149,12 @@ export const CardNode = memo(function CardNode({ data, selected }: NodeProps<Car
       <div className="q drag-handle">
         <span className="who">?</span>
         <div className="qt">
-          {quote && <span className="quoted">{quote}</span>}
+          {quote && (
+            <span className="quoted" title={quote}>
+              <span className="sr-only">{t('card.quotedPassage')} </span>
+              {quote}
+            </span>
+          )}
           {card.question}
         </div>
         <CardMenu cardId={card.id} />
@@ -197,7 +201,7 @@ export const CardNode = memo(function CardNode({ data, selected }: NodeProps<Car
         )}
         {card.answer && !live && <CopyButton text={card.answer} label={t('card.copy')} />}
         {card.status === 'error' && (
-          <button type="button" className="lnk primary nodrag" onClick={() => void api.retry(card.id).catch(() => undefined)}>
+          <button type="button" className="lnk primary nodrag" onClick={() => void actions.retryCard(card.id)}>
             {t('card.retry')}
           </button>
         )}

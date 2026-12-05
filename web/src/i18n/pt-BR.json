@@ -130,5 +130,10 @@
   "error.forbidden": "A requisição foi bloqueada: o SideThreads só responde a este computador.",
   "error.invalid": "A requisição não era válida.",
   "error.internal": "Algo deu errado no SideThreads. Tente de novo.",
-  "error.offline": "Não consigo falar com o servidor do SideThreads. Ele ainda está rodando?"
+  "error.offline": "Não consigo falar com o servidor do SideThreads. Ele ainda está rodando?",
+  "toast.dismiss": "Dispensar",
+  "toast.retryFailed": "Não deu para tentar de novo: {message}",
+  "toast.stopFailed": "Não deu para parar: {message}",
+  "canvas.noProject": "Crie primeiro um projeto na barra lateral e, dentro dele, um canvas.",
+  "card.quotedPassage": "Trecho citado:"
 }

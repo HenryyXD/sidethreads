@@ -19,7 +19,13 @@ export interface AppState {
   /** Card cuja pergunta está sendo editada (C1) e card que está sendo movido (C3). */
   editCardId: string | null;
   moveCardId: string | null;
+  /** Avisos de falha (D). */
+  toasts: { id: number; text: string }[];
+  /** false até a primeira lista de projetos chegar (evita piscar "crie um projeto"). */
+  projectsLoaded: boolean;
 
+  pushToast(text: string): void;
+  dismissToast(id: number): void;
   setProjects(p: ProjectRow[]): void;
   setCanvases(projectId: string, list: CanvasRow[]): void;
   setActiveCanvas(id: string | null): void;
@@ -39,6 +45,8 @@ export interface AppState {
   applySnapshot(g: CanvasGraph, events: CardEvent[]): boolean;
 }
 
+let toastSeq = 0;
+
 export function createAppStore() {
   return createStore<AppState>()((set, get) => ({
     projects: [],
@@ -52,8 +60,12 @@ export function createAppStore() {
     detailsCardId: null,
     editCardId: null,
     moveCardId: null,
+    toasts: [],
+    projectsLoaded: false,
 
-    setProjects: (projects) => set({ projects }),
+    pushToast: (text) => set((s) => ({ toasts: [...s.toasts.slice(-2), { id: ++toastSeq, text }] })),
+    dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
+    setProjects: (projects) => set({ projects, projectsLoaded: true }),
     setCanvases: (projectId, list) => set((s) => ({ canvases: { ...s.canvases, [projectId]: list } })),
     setActiveCanvas: (activeCanvasId) =>
       set((s) => (s.activeCanvasId === activeCanvasId ? s : { activeCanvasId, graph: null, selectedCardId: null, quote: null, detailsCardId: null, editCardId: null, moveCardId: null })),

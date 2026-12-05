@@ -1,5 +1,7 @@
 import { api } from '../api/client.ts';
 import type { CardEvent } from '@sidethreads/shared';
+import { errorText } from '../api/errors.ts';
+import { t } from '../i18n/index.ts';
 import { readDefaultModel } from '../settings/prefs.ts';
 import { appStore } from './store.ts';
 
@@ -82,6 +84,23 @@ export async function moveCard(cardId: string, parentId: string) {
   const canvasId = s().graph?.canvas.id;
   await api.moveCard(cardId, parentId);
   if (canvasId) await reloadGraph(canvasId);
+}
+
+/** Tentar de novo / Parar: se o servidor recusar ou não responder, o usuário vê um aviso em vez de nada. */
+export async function retryCard(id: string) {
+  try {
+    await api.retry(id);
+  } catch (e) {
+    s().pushToast(t('toast.retryFailed', { message: errorText(e) }));
+  }
+}
+
+export async function stopCard(id: string) {
+  try {
+    await api.stop(id);
+  } catch (e) {
+    s().pushToast(t('toast.stopFailed', { message: errorText(e) }));
+  }
 }
 
 export function openCanvas(id: string | null) {

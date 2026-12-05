@@ -12,17 +12,43 @@ import type { ModelProvider, ProviderEvent, StreamRequest } from './types.ts';
 /** Variáveis de API key encontradas no ambiente do servidor ao subir (a UI avisa). */
 export const removedEnvAtBoot: string[] = buildChildEnv(process.env).removed;
 
+const TASKKILL_TIMEOUT_MS = 5000;
+const SIGKILL_AFTER_MS = 2000;
+
+/**
+ * Mata o processo do CLI e tudo o que ele abriu. Windows: `taskkill /T /F`, com tempo limite (se travar ou
+ * falhar, mata ao menos o processo direto). POSIX: o filho roda num grupo próprio (`detached`), então o sinal
+ * vai para o grupo todo (`-pid`); se ainda estiver vivo depois de um tempo, vem o SIGKILL.
+ */
 export function killTree(child: ChildProcess): void {
   if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
-  if (process.platform === 'win32') {
-    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => {});
-  } else {
+  const pid = child.pid;
+  const direct = (signal: NodeJS.Signals) => {
     try {
-      process.kill(-child.pid, 'SIGTERM');
+      child.kill(signal);
     } catch {
-      child.kill('SIGTERM');
+      // já saiu
     }
+  };
+  if (process.platform === 'win32') {
+    const tk = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: TASKKILL_TIMEOUT_MS });
+    tk.on('error', () => direct('SIGKILL'));
+    tk.on('close', (code) => {
+      if (code !== 0) direct('SIGKILL');
+    });
+    return;
   }
+  const group = (signal: NodeJS.Signals) => {
+    try {
+      process.kill(-pid, signal);
+    } catch {
+      direct(signal);
+    }
+  };
+  group('SIGTERM');
+  setTimeout(() => {
+    if (child.exitCode === null && child.signalCode === null) group('SIGKILL');
+  }, SIGKILL_AFTER_MS).unref();
 }
 
 type Item = ProviderEvent | { type: 'exit'; code: number | null; spawnError?: string };

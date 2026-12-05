@@ -105,3 +105,31 @@ describe('shim .cmd com espaço no caminho (revisão final #2)', () => {
     expect(line).toBe(String.raw`/d /s /c ""C:\Users\Jane Doe\AppData\Roaming\npm\claude.cmd" -p --tools "" --model haiku"`);
   });
 });
+
+describe('killTree', () => {
+  it('mata o processo e o neto que ele abriu', async () => {
+    const { spawn } = await import('node:child_process');
+    const { killTree } = await import('../../src/provider/claudeCli.ts');
+    const parent = spawn(
+      process.execPath,
+      [
+        '-e',
+        "const {spawn}=require('node:child_process');const g=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});console.log(g.pid);setInterval(()=>{},1000)",
+      ],
+      { stdio: ['ignore', 'pipe', 'ignore'], detached: process.platform !== 'win32', windowsHide: true },
+    );
+    const grandchild = await new Promise<number>((resolve) => parent.stdout!.once('data', (d: Buffer) => resolve(Number(String(d).trim()))));
+    const exited = new Promise<void>((resolve) => parent.once('close', () => resolve()));
+    killTree(parent);
+    await exited;
+    const alive = (pid: number) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    await vi.waitFor(() => expect(alive(grandchild)).toBe(false), { timeout: 5000 });
+  }, 15_000);
+});

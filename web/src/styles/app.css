@@ -264,3 +264,9 @@ dialog.move .details-q { color: var(--text-2); font-size: 13px; margin: 0 0 12px
 .move-list label.on { border-color: var(--accent-line); background: var(--accent-soft); }
 .move-list .mcol { color: var(--muted); flex: none; min-width: 64px; }
 .move-list .mq { color: var(--text); overflow-wrap: anywhere; }
+
+/* Avisos (D) e texto só para leitor de tela */
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: grid; gap: 8px; max-width: min(380px, calc(100vw - 32px)); }
+.toast { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); box-shadow: 0 12px 32px -12px rgba(0,0,0,.55); font-size: 12.5px; line-height: 1.45; }
+.toast span { flex: 1; overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
