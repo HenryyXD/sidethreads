@@ -5,6 +5,7 @@ import { api } from '../api/client.ts';
 import { askConfirm } from '../components/confirmBridge.ts';
 import { CopyButton } from '../components/CopyButton.tsx';
 import { BranchIcon, QuoteIcon } from '../components/icons.tsx';
+import { editOptions, moveTargets } from '../cardops/rules.ts';
 import { Markdown } from '../components/Markdown.tsx';
 import { useT, type MessageKey } from '../i18n/index.ts';
 import * as actions from '../state/actions.ts';
@@ -16,7 +17,7 @@ const hidden = { opacity: 0, pointerEvents: 'none' as const, width: 1, height: 1
 /** Estimativa grosseira de tokens (~4 caracteres por token). */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 4);
 
-/** Menu "⋯" do card: Detalhes (C4) e Apagar (C2). Editar e mover entram aqui depois. */
+/** Menu "⋯" do card: Editar pergunta (C1), Mover para… (C3), Detalhes (C4) e Apagar (C2). */
 function CardMenu({ cardId }: { cardId: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -38,6 +39,13 @@ function CardMenu({ cardId }: { cardId: string }) {
     };
   }, [open]);
 
+  const canEdit = useApp((s) => {
+    if (!s.graph) return false;
+    const o = editOptions(s.graph, cardId);
+    return o.branch || o.replace;
+  });
+  const canMove = useApp((s) => !!s.graph && moveTargets(s.graph, cardId).length > 0);
+
   const askDelete = () => {
     setOpen(false);
     const g = appStore.getState().graph;
@@ -56,10 +64,35 @@ function CardMenu({ cardId }: { cardId: string }) {
       </button>
       {open && (
         <div role="menu" className="menu">
+          {canEdit && (
+            <button
+              type="button"
+              role="menuitem"
+              autoFocus
+              onClick={() => {
+                setOpen(false);
+                appStore.getState().openEdit(cardId);
+              }}
+            >
+              {t('card.edit')}
+            </button>
+          )}
+          {canMove && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                appStore.getState().openMove(cardId);
+              }}
+            >
+              {t('card.move')}
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
-            autoFocus
+            autoFocus={!canEdit}
             onClick={() => {
               setOpen(false);
               appStore.getState().openDetails(cardId);

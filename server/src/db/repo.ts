@@ -242,6 +242,32 @@ export class Repo {
   resetForRetry(id: string): void {
     this.run("UPDATE cards SET answer = '', error_text = NULL, status = 'queued' WHERE id = ?", id);
   }
+  /** Troca a pergunta e devolve o card para a fila (Editar > Substituir). */
+  replaceQuestion(id: string, question: string, model: string): void {
+    this.run("UPDATE cards SET question = ?, model = ?, answer = '', error_text = NULL, status = 'queued' WHERE id = ?", question, model, id);
+  }
+  /**
+   * Muda o pai do card (C3): ele e tudo o que vem depois dele na coluna passam para uma coluna nova ancorada em
+   * `newParentId`. Se ele abre a própria coluna, é a coluna inteira que muda de âncora (a citação, que era do pai
+   * antigo, sai). Quem se mexeu volta ao layout automático (pinned = 0).
+   */
+  moveCard(id: string, newParentId: string): void {
+    this.transaction(() => {
+      const c = this.getCard(id)!;
+      const col = this.get('SELECT * FROM columns WHERE id = ?', c.columnId)!;
+      const opensColumn = c.parentId === ((col.anchor_card_id as string | null) ?? null);
+      const moving = this.all('SELECT id FROM cards WHERE column_id = ? AND seq >= ? ORDER BY seq', c.columnId, c.seq).map((r) => String(r.id));
+      if (opensColumn) {
+        this.run('UPDATE columns SET anchor_card_id = ?, quote_text = NULL WHERE id = ?', newParentId, c.columnId);
+      } else {
+        const colId = randomUUID();
+        this.run('INSERT INTO columns (id, canvas_id, anchor_card_id, quote_text, created_at) VALUES (?, ?, ?, NULL, ?)', colId, c.canvasId, newParentId, Date.now());
+        moving.forEach((cid, i) => this.run('UPDATE cards SET column_id = ?, seq = ? WHERE id = ?', colId, i + 1, cid));
+      }
+      this.run('UPDATE cards SET parent_id = ? WHERE id = ?', newParentId, id);
+      for (const cid of this.cardSubtree(id)) this.run('UPDATE cards SET pinned = 0 WHERE id = ?', cid);
+    });
+  }
   insertRun(cardId: string, r: CardRun): void {
     this.run(
       'INSERT INTO card_runs (card_id, started_at, duration_ms, status, model, input_tokens, output_tokens, cache_read, cache_write, cost_usd, context_card_ids_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

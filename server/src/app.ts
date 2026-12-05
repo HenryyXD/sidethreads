@@ -9,7 +9,7 @@ import { projectRoutes } from './routes/projects.ts';
 import { staticRoutes } from './routes/static.ts';
 import { NotFoundError } from './routes/schemas.ts';
 import type { EventBus } from './streams/bus.ts';
-import { BusyColumnError, CardNotFoundError, type StreamManager } from './streams/manager.ts';
+import { BusyColumnError, CardNotFoundError, InvalidChangeError, type StreamManager } from './streams/manager.ts';
 
 export interface AppDeps {
   repo: Repo;
@@ -27,18 +27,19 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   app.addHook('onRequest', async (req, reply) => {
     if (!isLocalHost(req.headers.host) || !isLocalOrigin(req.headers.origin)) {
-      return reply.code(403).send({ error: 'origem não permitida' });
+      return reply.code(403).send({ error: 'origem não permitida', code: 'forbidden' });
     }
   });
 
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof BusyColumnError) return reply.code(409).send({ error: err.message, code: 'busy' });
-    if (err instanceof CardNotFoundError || err instanceof NotFoundError) return reply.code(404).send({ error: err.message });
+    if (err instanceof InvalidChangeError) return reply.code(409).send({ error: err.message, code: err.code });
+    if (err instanceof CardNotFoundError || err instanceof NotFoundError) return reply.code(404).send({ error: err.message, code: 'not_found' });
     const e = err as { validation?: unknown; statusCode?: number; message?: string };
-    if (e.validation) return reply.code(400).send({ error: e.message });
-    if (e.statusCode && e.statusCode < 500) return reply.code(e.statusCode).send({ error: e.message });
+    if (e.validation) return reply.code(400).send({ error: e.message, code: 'invalid' });
+    if (e.statusCode && e.statusCode < 500) return reply.code(e.statusCode).send({ error: e.message, code: e.statusCode === 404 ? 'not_found' : 'invalid' });
     app.log.error(err);
-    return reply.code(500).send({ error: 'erro interno' });
+    return reply.code(500).send({ error: 'erro interno', code: 'internal' });
   });
 
   app.register(

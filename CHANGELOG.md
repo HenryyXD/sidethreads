@@ -8,6 +8,9 @@
 - Delete a card from its ⋯ menu. The cards that follow from it go too, and so does a branch left with no cards. The confirmation says how many cards will be deleted, and an answer still streaming in any of them is stopped. Other open tabs update at once.
 - Card details (⋯ → Details): the model that answered, when, how long it took, input tokens (new, read from cache, written to cache), output tokens, and the equivalent API cost the CLI reports, which your plan doesn't charge. It also lists the cards that were sent as context, and clicking one takes you there. Details are kept for answers given from this version on, one record per attempt (new `card_runs` table).
 - Automatic layout: cards are laid out as a tree with no overlaps, using each card's real height. When a card grows (streaming, code highlighting, Try again on a card in the middle), the cards below it and the branches hanging from them move down. A card you drag stays where you put it. The new **Organize cards** button in the zoom controls puts everything back in order, dragged cards included.
+- Edit a question (⋯ → Edit question…). Saving creates a new branch next to the card with the edited question and answers it, and the original stays, as in ChatGPT. A card with nothing after it can also be replaced: the question changes and it is answered again in place. The very first question can only be replaced, and only while nothing follows it.
+- Move a card (⋯ → Move to…): pick another card as its new parent. The card and everything that follows from it move together, and a card can't be moved under itself or its own descendants. Answers already given stay as they are; future questions use the new path as context, and the dialog says so.
+- Error messages from the server now arrive with a stable code and show in the language of the interface.
 
 ### Changed
 

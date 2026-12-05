@@ -16,6 +16,9 @@ export interface AppState {
   errorKinds: Record<string, ErrorKind>;
   /** Card com o painel de detalhes aberto (C4). */
   detailsCardId: string | null;
+  /** Card cuja pergunta está sendo editada (C1) e card que está sendo movido (C3). */
+  editCardId: string | null;
+  moveCardId: string | null;
 
   setProjects(p: ProjectRow[]): void;
   setCanvases(projectId: string, list: CanvasRow[]): void;
@@ -30,6 +33,8 @@ export interface AppState {
   /** Tira cards do grafo (C2), junto com os ramos que ficaram vazios. Limpa seleção e citação deles. */
   removeCards(ids: string[]): void;
   openDetails(id: string | null): void;
+  openEdit(id: string | null): void;
+  openMove(id: string | null): void;
   /** Troca o grafo por um retrato do servidor e reaplica os eventos posteriores a ele. true = algum evento é de card que o retrato não tem. */
   applySnapshot(g: CanvasGraph, events: CardEvent[]): boolean;
 }
@@ -45,15 +50,19 @@ export function createAppStore() {
     health: null,
     errorKinds: {},
     detailsCardId: null,
+    editCardId: null,
+    moveCardId: null,
 
     setProjects: (projects) => set({ projects }),
     setCanvases: (projectId, list) => set((s) => ({ canvases: { ...s.canvases, [projectId]: list } })),
     setActiveCanvas: (activeCanvasId) =>
-      set((s) => (s.activeCanvasId === activeCanvasId ? s : { activeCanvasId, graph: null, selectedCardId: null, quote: null, detailsCardId: null })),
+      set((s) => (s.activeCanvasId === activeCanvasId ? s : { activeCanvasId, graph: null, selectedCardId: null, quote: null, detailsCardId: null, editCardId: null, moveCardId: null })),
     setGraph: (graph) => set({ graph }),
     selectCard: (selectedCardId) => set({ selectedCardId }),
     setQuote: (quote) => set({ quote }),
     openDetails: (detailsCardId) => set({ detailsCardId }),
+    openEdit: (editCardId) => set({ editCardId }),
+    openMove: (moveCardId) => set({ moveCardId }),
     setHealth: (health) => set({ health }),
 
     patchCanvas: (c) =>
@@ -80,6 +89,7 @@ export function createAppStore() {
         get().removeCards(e.cardIds);
         return;
       }
+      if (e.kind === 'changed') return; // quem recebe recarrega o grafo (actions.onCardEvent)
       const i = g.cards.findIndex((c) => c.id === e.cardId);
       if (i < 0) return;
       const prev = g.cards[i]!;
@@ -122,7 +132,7 @@ export function createAppStore() {
       for (const e of events) {
         if (e.canvasId !== g.canvas.id) continue;
         if (e.seq !== undefined && g.eventSeq !== undefined && e.seq <= g.eventSeq) continue;
-        if (e.kind !== 'removed' && !get().graph!.cards.some((c) => c.id === e.cardId)) {
+        if (e.kind !== 'removed' && e.kind !== 'changed' && !get().graph!.cards.some((c) => c.id === e.cardId)) {
           unknown = true;
           continue;
         }

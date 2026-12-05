@@ -5,6 +5,8 @@ import { Canvas } from './canvas/Canvas.tsx';
 import { Composer } from './composer/Composer.tsx';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog.tsx';
 import { setConfirmOpener } from './components/confirmBridge.ts';
+import { EditDialog } from './cardops/EditDialog.tsx';
+import { MoveDialog } from './cardops/MoveDialog.tsx';
 import { CardDetailsDialog } from './details/CardDetailsDialog.tsx';
 import { HealthBanner } from './components/HealthBanner.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
@@ -86,6 +88,8 @@ export function App() {
       </main>
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
       <CardDetailsDialog />
+      <EditDialog />
+      <MoveDialog />
       <SettingsDialog open={settings} onClose={() => setSettings(false)} />
     </div>
   );

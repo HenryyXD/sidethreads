@@ -72,6 +72,8 @@ export type CardEvent = { seq?: number; cardId: string; canvasId: string } & (
   | { kind: 'delta'; text: string }
   /** O card `cardId` foi excluído com os descendentes (`cardIds`, inclusive ele). */
   | { kind: 'removed'; cardIds: string[] }
+  /** O card mudou de lugar na árvore ou de pergunta (C1/C3): quem não tiver a versão nova recarrega o grafo. */
+  | { kind: 'changed' }
 );
 
 /** Uma execução de um card (C4). Tokens e custo vêm do CLI; null quando ele não informou (parado, erro). */

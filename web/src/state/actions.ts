@@ -69,6 +69,21 @@ export async function deleteCard(id: string) {
   s().removeCards(r.removed);
 }
 
+/** Editar pergunta (C1). 'branch' abre um card irmão e seleciona; 'replace' responde de novo no lugar. */
+export async function editQuestion(cardId: string, question: string, mode: 'branch' | 'replace') {
+  const canvasId = s().graph?.canvas.id;
+  const r = await api.editCard(cardId, question, mode);
+  if (canvasId) await reloadGraph(canvasId);
+  s().selectCard(r.cardId);
+}
+
+/** Mover para outro pai (C3). */
+export async function moveCard(cardId: string, parentId: string) {
+  const canvasId = s().graph?.canvas.id;
+  await api.moveCard(cardId, parentId);
+  if (canvasId) await reloadGraph(canvasId);
+}
+
 export function openCanvas(id: string | null) {
   s().setActiveCanvas(id);
   try {
@@ -118,6 +133,10 @@ export function onCardEvent(e: CardEvent) {
   if (inflight > 0) buffered.push(e);
   if (e.kind === 'removed') {
     s().applyCardEvent(e);
+    return;
+  }
+  if (e.kind === 'changed') {
+    if (inflight === 0 && !reloading) reloading = reloadGraph(e.canvasId).finally(() => (reloading = null));
     return;
   }
   if (g.cards.some((c) => c.id === e.cardId)) {

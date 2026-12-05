@@ -4,6 +4,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Código estável do erro (ex.: 'busy', 'cycle'); a interface traduz por ele. */
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -17,13 +19,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   });
   if (!res.ok) {
     let message = res.statusText;
+    let code: string | undefined;
     try {
-      const j = (await res.json()) as { message?: string; error?: string };
+      const j = (await res.json()) as { message?: string; error?: string; code?: string };
       message = j.message ?? j.error ?? message;
+      code = j.code;
     } catch {
       // corpo vazio
     }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, code);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
@@ -60,5 +64,8 @@ export const api = {
   stop: (id: string) => request<void>('POST', `/cards/${enc(id)}/stop`),
   retry: (id: string) => request<void>('POST', `/cards/${enc(id)}/retry`),
   cardDetails: (id: string) => request<CardDetails>('GET', `/cards/${enc(id)}/details`),
+  editCard: (id: string, question: string, mode: 'branch' | 'replace') =>
+    request<{ cardId: string; columnId: string }>('POST', `/cards/${enc(id)}/edit`, { question, mode }),
+  moveCard: (id: string, parentId: string) => request<void>('POST', `/cards/${enc(id)}/move`, { parentId }),
   deleteCard: (id: string) => request<{ removed: string[] }>('DELETE', `/cards/${enc(id)}`),
 };

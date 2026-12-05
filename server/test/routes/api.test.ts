@@ -263,3 +263,153 @@ describe('health e segurança', () => {
     expect(() => serverConfig({ SIDETHREADS_PORT: 'abc' })).toThrow();
   });
 });
+
+describe('editar pergunta (C1) e mover card (C3)', () => {
+  const ask = async (canvasId: string, fromCardId: string | null, question: string, extra: object = {}) => {
+    const r = (await json('POST', `/api/canvases/${canvasId}/ask`, { fromCardId, question, ...extra })).body;
+    await vi.waitFor(() => expect(repo.getCard(r.cardId)!.status).toBe('done'));
+    return r as { cardId: string; columnId: string };
+  };
+  const graph = async (canvasId: string) => (await json('GET', `/api/canvases/${canvasId}/graph`)).body;
+
+  beforeEach(() => {
+    provider.auto = [{ type: 'delta', text: 'ok' }, { type: 'done' }];
+  });
+
+  it('ramo: cria um irmão com a pergunta editada e mantém o original', async () => {
+    const { c } = await newCanvas();
+    const a = await ask(c.id, null, 'a');
+    const b = await ask(c.id, a.cardId, 'b');
+    const e = await json('POST', `/api/cards/${b.cardId}/edit`, { question: 'b editada', mode: 'branch' });
+    expect(e.status).toBe(201);
+    await vi.waitFor(() => expect(repo.getCard(e.body.cardId)!.status).toBe('done'));
+    const g = await graph(c.id);
+    const novo = g.cards.find((x: { id: string }) => x.id === e.body.cardId);
+    expect(novo).toMatchObject({ question: 'b editada', parentId: a.cardId });
+    expect(novo.columnId).not.toBe(b.columnId);
+    expect(g.cards.find((x: { id: string }) => x.id === b.cardId).question).toBe('b');
+    expect(g.columns.find((x: { id: string }) => x.id === novo.columnId)).toMatchObject({ anchorCardId: a.cardId, quoteText: null });
+  });
+
+  it('ramo de um card que abria um ramo com citação herda a citação', async () => {
+    const { c } = await newCanvas();
+    const a = await ask(c.id, null, 'a');
+    const r = await ask(c.id, a.cardId, 'sobre o trecho', { quote: 'azul' });
+    const e = await json('POST', `/api/cards/${r.cardId}/edit`, { question: 'outra', mode: 'branch' });
+    const g = await graph(c.id);
+    const col = g.columns.find((x: { id: string }) => x.id === repo.getCard(e.body.cardId)!.columnId);
+    expect(col).toMatchObject({ anchorCardId: a.cardId, quoteText: 'azul' });
+  });
+
+  it('a primeira pergunta não tem de onde ramificar (409 root_card)', async () => {
+    const { c } = await newCanvas();
+    const a = await ask(c.id, null, 'a');
+    const e = await json('POST', `/api/cards/${a.cardId}/edit`, { question: 'x', mode: 'branch' });
+    expect(e.status).toBe(409);
+    expect(e.body.code).toBe('root_card');
+  });
+
+  it('substituir: responde de novo no lugar, só sem filhos', async () => {
+    const { c } = await newCanvas();
+    const a = await ask(c.id, null, 'a');
+    const b = await ask(c.id, a.cardId, 'b');
+    const blocked = await json('POST', `/api/cards/${a.cardId}/edit`, { question: 'x', mode: 'replace' });
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.code).toBe('has_children');
+    provider.auto = [{ type: 'delta', text: 'nova resposta' }, { type: 'done' }];
+    expect((await json('POST', `/api/cards/${b.cardId}/edit`, { question: 'b2', mode: 'replace' })).status).toBe(201);
+    await vi.waitFor(() => expect(repo.getCard(b.cardId)!.answer).toBe('nova resposta'));
+    expect(repo.getCard(b.cardId)).toMatchObject({ question: 'b2', status: 'done' });
+    expect((await graph(c.id)).cards).toHaveLength(2);
+  });
+
+  it('não edita pergunta vazia nem card respondendo', async () => {
+    const { c } = await newCanvas();
+    const a = await ask(c.id, null, 'a');
+    expect((await json('POST', `/api/cards/${a.cardId}/edit`, { question: '  ', mode: 'replace' })).status).toBe(400);
+    expect((await json('POST', `/api/cards/nada/edit`, { question: 'x', mode: 'replace' })).status).toBe(404);
+    provider.auto = null;
+    const b = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: a.cardId, question: 'b' })).body;
+    await vi.waitFor(() => expect(repo.getCard(b.cardId)!.status).toBe('streaming'));
+    expect((await json('POST', `/api/cards/${b.cardId}/edit`, { question: 'x', mode: 'replace' })).status).toBe(409);
+  });
+
+  it('mover: card do meio leva o resto da coluna para uma coluna nova no novo pai', async () => {
+    const { c } = await newCanvas();
+    const a = await ask(c.id, null, 'a');
+    const b = await ask(c.id, a.cardId, 'b');
+    const d = await ask(c.id, b.cardId, 'd');
+    const e = await ask(c.id, d.cardId, 'e');
+    const m = await json('POST', `/api/cards/${d.cardId}/move`, { parentId: a.cardId });
+    expect(m.status).toBe(204);
+    const g = await graph(c.id);
+    const card = (id: string) => g.cards.find((x: { id: string }) => x.id === id);
+    expect(card(d.cardId)).toMatchObject({ parentId: a.cardId, seq: 1 });
+    expect(card(e.cardId)).toMatchObject({ parentId: d.cardId, seq: 2, columnId: card(d.cardId).columnId });
+    expect(card(b.cardId)).toMatchObject({ parentId: a.cardId, columnId: b.columnId });
+    expect(g.columns.find((x: { id: string }) => x.id === card(d.cardId).columnId)).toMatchObject({ anchorCardId: a.cardId });
+    expect(g.cards).toHaveLength(4);
+  });
+
+  it('mover o primeiro card de um ramo muda a âncora da coluna e tira a citação', async () => {
+    const { c } = await newCanvas();
+    const a = await ask(c.id, null, 'a');
+    const b = await ask(c.id, a.cardId, 'b');
+    const r = await ask(c.id, a.cardId, 'ramo', { quote: 'trecho' });
+    expect((await json('POST', `/api/cards/${r.cardId}/move`, { parentId: b.cardId })).status).toBe(204);
+    const g = await graph(c.id);
+    expect(g.cards.find((x: { id: string }) => x.id === r.cardId)).toMatchObject({ parentId: b.cardId, columnId: r.columnId });
+    expect(g.columns.find((x: { id: string }) => x.id === r.columnId)).toMatchObject({ anchorCardId: b.cardId, quoteText: null });
+  });
+
+  it('o contexto das próximas perguntas segue o novo pai', async () => {
+    const { c } = await newCanvas();
+    const a = await ask(c.id, null, 'pergunta a');
+    const b = await ask(c.id, a.cardId, 'pergunta b');
+    const d = await ask(c.id, b.cardId, 'pergunta d');
+    await json('POST', `/api/cards/${d.cardId}/move`, { parentId: a.cardId });
+    provider.calls.length = 0;
+    await ask(c.id, d.cardId, 'pergunta e');
+    const sent = JSON.stringify(provider.calls[0]!.req.messages);
+    expect(sent).toContain('pergunta a');
+    expect(sent).toContain('pergunta d');
+    expect(sent).not.toContain('pergunta b');
+  });
+
+  it('mover: proíbe ciclo, a raiz, o mesmo pai, card respondendo e outro canvas', async () => {
+    const { p, c } = await newCanvas();
+    const a = await ask(c.id, null, 'a');
+    const b = await ask(c.id, a.cardId, 'b');
+    const d = await ask(c.id, b.cardId, 'd');
+    const r = await ask(c.id, d.cardId, 'ramo', { branch: true });
+    const move = (id: string, parentId: string) => json('POST', `/api/cards/${id}/move`, { parentId });
+    for (const target of [b.cardId, d.cardId, r.cardId]) {
+      const res = await move(b.cardId, target);
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe('cycle');
+    }
+    expect((await move(a.cardId, b.cardId)).body.code).toBe('root_card');
+    expect((await move(b.cardId, a.cardId)).body.code).toBe('same_parent');
+    const c2 = (await json('POST', `/api/projects/${p.id}/canvases`, { name: 'outro' })).body;
+    const z = await ask(c2.id, null, 'z');
+    expect((await move(b.cardId, z.cardId)).body.code).toBe('other_canvas');
+    expect((await move('nada', a.cardId)).status).toBe(404);
+    expect((await move(d.cardId, 'nada')).status).toBe(404);
+    expect((await graph(c.id)).cards.find((x: { id: string }) => x.id === b.cardId).parentId).toBe(a.cardId); // nada mudou
+    provider.auto = null;
+    const live = (await json('POST', `/api/canvases/${c.id}/ask`, { fromCardId: r.cardId, question: 'vivo' })).body;
+    await vi.waitFor(() => expect(repo.getCard(live.cardId)!.status).toBe('streaming'));
+    expect((await move(d.cardId, a.cardId)).status).toBe(409); // o card movido tem descendente respondendo
+  });
+
+  it('mover e editar avisam as outras abas (evento changed)', async () => {
+    const { c } = await newCanvas();
+    const a = await ask(c.id, null, 'a');
+    const b = await ask(c.id, a.cardId, 'b');
+    const d = await ask(c.id, b.cardId, 'd');
+    const events: CardEvent[] = [];
+    bus.subscribe(c.id, (e) => events.push(e));
+    await json('POST', `/api/cards/${d.cardId}/move`, { parentId: a.cardId });
+    expect(events.some((e) => e.kind === 'changed')).toBe(true);
+  });
+});

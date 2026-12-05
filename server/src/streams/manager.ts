@@ -17,6 +17,17 @@ export class CardNotFoundError extends Error {
   }
 }
 
+/** Edição ou movimento que não vale para este card (tem filhos, é a raiz, cria ciclo...). */
+export class InvalidChangeError extends Error {
+  constructor(
+    readonly code: 'has_children' | 'root_card' | 'cycle' | 'same_parent' | 'other_canvas',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'InvalidChangeError';
+  }
+}
+
 export interface AskInput {
   canvasId: string;
   fromCardId: string | null;
@@ -93,6 +104,48 @@ export class StreamManager {
     });
     this.enqueue(card);
     return { cardId: card.id, columnId: card.columnId };
+  }
+
+  /**
+   * Editar pergunta (C1). 'branch': cria um card irmão numa coluna nova, com a pergunta editada, e o original fica.
+   * 'replace': troca a pergunta no lugar e responde de novo, só para card sem filhos.
+   */
+  editQuestion(cardId: string, question: string, mode: 'branch' | 'replace'): { cardId: string; columnId: string } {
+    const card = this.repo.getCard(cardId);
+    if (!card) throw new CardNotFoundError();
+    if (mode === 'replace') {
+      if (isBusy(card)) throw new BusyColumnError();
+      if (this.repo.cardSubtree(cardId).length > 1) throw new InvalidChangeError('has_children', 'o card tem cards depois dele');
+      const canvas = this.repo.getCanvas(card.canvasId)!;
+      this.repo.replaceQuestion(cardId, question, canvas.model);
+      this.enqueue(this.repo.getCard(cardId)!);
+      this.bus.emit({ cardId, canvasId: card.canvasId, kind: 'changed' });
+      return { cardId, columnId: card.columnId };
+    }
+    if (card.parentId === null) throw new InvalidChangeError('root_card', 'a primeira pergunta não tem de onde ramificar');
+    const parent = this.repo.getCard(card.parentId);
+    if (!parent) throw new CardNotFoundError();
+    if (isBusy(parent)) throw new BusyColumnError();
+    const graph = this.repo.getCanvasGraph(card.canvasId)!;
+    const col = graph.columns.find((c) => c.id === card.columnId);
+    // Se o card abria um ramo a partir de um trecho, o irmão herda o trecho.
+    const quote = col && col.anchorCardId === card.parentId ? col.quoteText : null;
+    return this.ask({ canvasId: card.canvasId, fromCardId: card.parentId, question, quote, branch: true });
+  }
+
+  /** Trocar o pai (C3). Não pode criar ciclo, e nada do que se move pode estar respondendo. */
+  moveCard(cardId: string, newParentId: string): void {
+    const card = this.repo.getCard(cardId);
+    const target = this.repo.getCard(newParentId);
+    if (!card || !target) throw new CardNotFoundError();
+    if (card.canvasId !== target.canvasId) throw new InvalidChangeError('other_canvas', 'o novo pai é de outro canvas');
+    if (card.parentId === null) throw new InvalidChangeError('root_card', 'a primeira pergunta não muda de pai');
+    if (card.parentId === newParentId) throw new InvalidChangeError('same_parent', 'já é o pai deste card');
+    const subtree = this.repo.cardSubtree(cardId);
+    if (subtree.includes(newParentId)) throw new InvalidChangeError('cycle', 'o novo pai está abaixo deste card');
+    if (isBusy(target) || subtree.some((id) => isBusy(this.repo.getCard(id)))) throw new BusyColumnError();
+    this.repo.moveCard(cardId, newParentId);
+    this.bus.emit({ cardId, canvasId: card.canvasId, kind: 'changed' });
   }
 
   stop(cardId: string): void {

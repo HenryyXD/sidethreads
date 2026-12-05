@@ -52,6 +52,8 @@ Open **http://127.0.0.1:4317**. Create a project, then a canvas, and type your f
 | Ask about a specific phrase | Select the text inside an answer and click **Ask about the selected passage**. The branch shows the quote it came from. |
 | Stop or redo an answer | **Stop** in the composer; **Try again** on a card that failed or was stopped. |
 | Delete a card | **⋯** at the top right of the card, then **Delete…**. The cards that follow from it are deleted too. |
+| Edit a question | **⋯** → **Edit question…**. It saves as a new branch beside the card and keeps the original; a card with nothing after it can also be replaced in place. |
+| Move a card | **⋯** → **Move to…** and pick the new parent. Everything that follows moves with it; answers already given don't change, future context does. |
 | See what an answer used | **⋯** → **Details**: model, time, tokens, the equivalent API cost (not charged on the plan) and which cards went as context. |
 | Pick a model | The model menu sets it per canvas (Sonnet, Opus, Haiku or any model name your CLI accepts). New canvases start with the model chosen in Settings (gear icon). |
 | Keep it tidy | Cards lay themselves out as a tree and make room when an answer grows. Drag a card to pin it where you want it; **Organize cards** (in the zoom controls) lays everything out again. |
