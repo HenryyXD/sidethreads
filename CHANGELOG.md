@@ -16,6 +16,7 @@
 
 ### Changed
 
+- Enter sends the question and Shift+Enter adds a new line, as in most chat apps (Ctrl/⌘+Enter still sends). The hint under the box says so. Enter while an input method (IME) is composing a word doesn't send.
 - Ctrl+wheel zooms the canvas anywhere, even over the scrolling text of a card. The wheel alone still scrolls the card.
 - The canvas has limits: you can't zoom out past the point where everything fits, and panning stops about half a screen past the cards, so they can't get lost. The minimap follows the same limits.
 - "Fit all" frames the cards in the free area, clear of the question box, the zoom buttons and the minimap. The zoom buttons and minimap stay above the question box when it grows, and a canvas saved in a wide window opens inside the limits in a narrow one.

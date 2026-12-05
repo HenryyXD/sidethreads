@@ -70,7 +70,7 @@
   "composer.busy": "answering",
   "composer.send": "Send",
   "composer.stop": "Stop",
-  "composer.sendHint": "{key} sends",
+  "composer.sendHint": "{send} sends · {newline} adds a line",
   "composer.busyError": "This column is still answering. Stop it or ask from another card.",
   "composer.failed": "Couldn’t send: {message}",
   "model.label": "Model",

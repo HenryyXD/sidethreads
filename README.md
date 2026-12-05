@@ -47,7 +47,7 @@ Open **http://127.0.0.1:4317**. Create a project, then a canvas, and type your f
 
 | You want to | Do this |
 |---|---|
-| Continue the conversation | Type in the box at the bottom. It replies under the last card of the column you're in. |
+| Continue the conversation | Type in the box at the bottom and press **Enter** (**Shift+Enter** adds a new line). It replies under the last card of the column you're in. |
 | Ask about one card without derailing the thread | Select the card and ask. If it isn't the last one in its column, a new branch opens beside it. |
 | Ask about a specific phrase | Select the text inside an answer and click **Ask about the selected passage**. The branch shows the quote it came from. |
 | Stop or redo an answer | **Stop** in the composer; **Try again** on a card that failed or was stopped. |
