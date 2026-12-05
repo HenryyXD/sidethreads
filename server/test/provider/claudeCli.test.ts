@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,7 +48,8 @@ describe('ClaudeCodeCliProvider (CLI falso)', () => {
     expect(r.hasApiKey).toBe(false);
     expect(r.argv[r.argv.indexOf('--system-prompt') + 1]).toBe(SYSTEM_PROMPT);
     expect(r.argv).not.toContain('--append-system-prompt');
-    expect(path.resolve(r.cwd)).toBe(path.resolve(runDir));
+    // macOS reports /var/... as /private/var/... (symlink), so compare real paths.
+    expect(realpathSync(r.cwd)).toBe(realpathSync(runDir));
     expect(readdirSync(runDir)).toEqual([]);
   });
 

@@ -36,8 +36,10 @@ test('editing a question as a branch keeps the original', async ({ app, page }) 
 
   // The first question has children, so it cannot be edited.
   await app.card('Root question').getByRole('button', { name: 'More card actions' }).click();
-  await expect(app.card('Root question').getByRole('menuitem', { name: 'Edit question…' })).toHaveCount(0);
+  await expect(page.getByRole('menu')).toBeVisible();
+  await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Edit question…' })).toHaveCount(0);
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
   // A leaf offers both options.
   await app.menu('Original wording', 'Edit question…');
@@ -64,7 +66,7 @@ test('editing a question as a branch keeps the original', async ({ app, page }) 
 
 test('moves a card under another one', async ({ app, page }) => {
   await app.open();
-  await app.createCanvas('Move');
+  const { project } = await app.createCanvas('Move');
   await app.ask('Q one');
   await app.waitDone('Q one');
   await app.ask('Q two');
@@ -89,12 +91,12 @@ test('moves a card under another one', async ({ app, page }) => {
   await details.getByRole('button', { name: 'Close' }).click();
   await expect(app.cards()).toHaveCount(3);
 
-  const graph = await page.evaluate(async () => {
+  const graph = await page.evaluate(async (project) => {
     const projects = (await (await fetch('/api/projects')).json()) as { id: string; name: string }[];
-    const p = projects.find((x) => x.name === 'Move project')!;
+    const p = projects.find((x) => x.name === project)!;
     const canvases = (await (await fetch(`/api/projects/${p.id}/canvases`)).json()) as { id: string }[];
     return (await (await fetch(`/api/canvases/${canvases[0]!.id}/graph`)).json()) as { cards: { question: string; id: string; parentId: string | null }[] };
-  });
+  }, project);
   const byQ = (q: string) => graph.cards.find((c) => c.question === q)!;
   expect(byQ('Q side').parentId).toBe(byQ('Q two').id);
 });

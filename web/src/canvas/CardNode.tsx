@@ -1,6 +1,7 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { subtreeIds } from '@sidethreads/shared';
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { askConfirm } from '../components/confirmBridge.ts';
 import { CopyButton } from '../components/CopyButton.tsx';
 import { BranchIcon, QuoteIcon } from '../components/icons.tsx';
@@ -21,20 +22,48 @@ function CardMenu({ cardId }: { cardId: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+
+  // The menu lives in a portal on <body> so the minimap, the zoom controls and the composer
+  // never cover it (inside the canvas it is stuck in React Flow's stacking context).
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    const b = btnRef.current?.getBoundingClientRect();
+    if (!b) return;
+    const right = Math.max(8, window.innerWidth - b.right);
+    const below = b.bottom + 4;
+    const h = menuRef.current?.offsetHeight ?? 160;
+    const top = below + h > window.innerHeight - 8 ? Math.max(8, b.top - 4 - h) : below;
+    setPos({ top, right });
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const down = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        btnRef.current?.focus();
+      }
     };
+    const close = () => setOpen(false);
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('keydown', key);
+    document.addEventListener('wheel', close, { capture: true, passive: true });
+    window.addEventListener('resize', close);
     return () => {
       document.removeEventListener('pointerdown', down, true);
       document.removeEventListener('keydown', key);
+      document.removeEventListener('wheel', close, true);
+      window.removeEventListener('resize', close);
     };
   }, [open]);
 
@@ -58,11 +87,17 @@ function CardMenu({ cardId }: { cardId: string }) {
 
   return (
     <div ref={ref} className="card-menu nodrag">
-      <button type="button" className="icon-btn" aria-label={t('card.menu')} title={t('card.menu')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <button ref={btnRef} type="button" className="icon-btn" aria-label={t('card.menu')} title={t('card.menu')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         ⋯
       </button>
-      {open && (
-        <div role="menu" className="menu">
+      {open &&
+        createPortal(
+        <div
+          ref={menuRef}
+          role="menu"
+          className="card-menu-pop nodrag"
+          style={pos ? { top: pos.top, right: pos.right } : { visibility: 'hidden', top: 0, right: 0 }}
+        >
           {canEdit && (
             <button
               type="button"
@@ -102,8 +137,9 @@ function CardMenu({ cardId }: { cardId: string }) {
           <button type="button" role="menuitem" className="danger" onClick={askDelete}>
             {t('card.delete')}
           </button>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }
