@@ -100,7 +100,8 @@ No tools, no MCP servers, no settings or slash commands from your setup, and no 
 
 ```bash
 npm run dev         # server on 127.0.0.1:4317 + Vite on 127.0.0.1:5173, data in ./.data
-npm test            # Vitest (server, shared and web)
+npm test            # Vitest: unit and integration (server, shared and web)
+npm run test:e2e    # Playwright + Chromium against the production build, with a fake model (first run: npx playwright install chromium)
 npm run typecheck
 npm run build       # web build in web/dist
 ```

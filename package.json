@@ -1,7 +1,7 @@
 {
   "name": "sidethreads",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A local canvas for thinking with AI in a tree: side questions open branches next to the answer they came from. Works with Claude Code on your own plan, no API key.",
   "keywords": [
     "claude-code",

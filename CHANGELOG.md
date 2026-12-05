@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-05)
 
 ### Added
 
@@ -30,7 +30,13 @@
 - The model no longer acts as a coding agent with tools. SideThreads now replaces the Claude Code agent prompt (`--system-prompt`) with its own: no tools or computer access, how the `<historico>` block works, answers in Markdown. Before, it could write fake tool calls or invent command output. Input per question dropped from about 4,300 to about 1,300 tokens.
 - The CLI runs in a fixed, empty folder (`<data>/run`) instead of a new temporary folder per question, so the prompt stays the same between questions and the prompt cache can be reused.
 - Creating a project or canvas shows the name field at once and creates it only when you press Enter. Before, a fast click could create a second "New canvas" or leave the field on the wrong item.
-- Sidebar: the rename, delete and new-canvas buttons appear when they get keyboard focus, and each project row announces its name and canvas count to screen readers.
+- Sidebar: the rename, delete and new-canvas buttons appear when they get keyboard focus, and a project row is announced by its visible text (name and canvas count).
+- Muted text (hints, token counts, section labels) was too faint to read comfortably in both themes; it now meets the WCAG AA contrast ratio. Links inside answers are underlined, so they don't depend on color alone.
+- Deleting a card no longer triggers a stray position save for it that answered 404.
+
+### Tests
+
+- End-to-end suite with Playwright (Chromium) against the production build, using a fake model provider (`SIDETHREADS_PROVIDER=fake`, never for real use): asking and streaming, stop, Enter vs Shift+Enter, copy, details, branching from a selection, edit, move, delete, organize without overlap, theme and language persistence, and axe-core accessibility checks in both themes. Every test also fails on any browser console error. Run with `npm run test:e2e`; CI runs it on Ubuntu.
 
 ## 0.1.0 (2026-11-29)
 
