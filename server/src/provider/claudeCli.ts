@@ -1,28 +1,54 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { buildChildEnv, buildCliArgs } from './cliArgs.ts';
 import { cmdShimCommandLine, locateCli, type CliLocation } from './locateCli.ts';
-import { formatPrompt } from './promptFormat.ts';
+import { formatPrompt, SYSTEM_PROMPT } from './promptFormat.ts';
 import { classifyError, parseStreamLine } from './streamEvents.ts';
 import type { ModelProvider, ProviderEvent, StreamRequest } from './types.ts';
 
 /** Variáveis de API key encontradas no ambiente do servidor ao subir (a UI avisa). */
 export const removedEnvAtBoot: string[] = buildChildEnv(process.env).removed;
 
+const TASKKILL_TIMEOUT_MS = 5000;
+const SIGKILL_AFTER_MS = 2000;
+
+/**
+ * Mata o processo do CLI e tudo o que ele abriu. Windows: `taskkill /T /F`, com tempo limite (se travar ou
+ * falhar, mata ao menos o processo direto). POSIX: o filho roda num grupo próprio (`detached`), então o sinal
+ * vai para o grupo todo (`-pid`); se ainda estiver vivo depois de um tempo, vem o SIGKILL.
+ */
 export function killTree(child: ChildProcess): void {
   if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
-  if (process.platform === 'win32') {
-    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => {});
-  } else {
+  const pid = child.pid;
+  const direct = (signal: NodeJS.Signals) => {
     try {
-      process.kill(-child.pid, 'SIGTERM');
+      child.kill(signal);
     } catch {
-      child.kill('SIGTERM');
+      // já saiu
     }
+  };
+  if (process.platform === 'win32') {
+    const tk = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: TASKKILL_TIMEOUT_MS });
+    tk.on('error', () => direct('SIGKILL'));
+    tk.on('close', (code) => {
+      if (code !== 0) direct('SIGKILL');
+    });
+    return;
   }
+  const group = (signal: NodeJS.Signals) => {
+    try {
+      process.kill(-pid, signal);
+    } catch {
+      direct(signal);
+    }
+  };
+  group('SIGTERM');
+  setTimeout(() => {
+    if (child.exitCode === null && child.signalCode === null) group('SIGKILL');
+  }, SIGKILL_AFTER_MS).unref();
 }
 
 type Item = ProviderEvent | { type: 'exit'; code: number | null; spawnError?: string };
@@ -52,6 +78,11 @@ class Channel<T> {
 export interface ClaudeCliOptions {
   locate?: () => Promise<CliLocation | null>;
   env?: NodeJS.ProcessEnv;
+  /**
+   * Pasta de trabalho do CLI: fixa e vazia (sem ferramentas, nada é lido nem escrito nela).
+   * Fixa para o prompt não mudar a cada pergunta; várias perguntas em paralelo podem dividi-la.
+   */
+  runDir?: string;
 }
 
 export class ClaudeCodeCliProvider implements ModelProvider {
@@ -75,20 +106,20 @@ export class ClaudeCodeCliProvider implements ModelProvider {
       yield { type: 'error', kind: 'not-installed', message: 'Claude Code CLI não encontrado no PATH.' };
       return;
     }
-    const { systemAppend, stdin } = formatPrompt(req.messages);
-    // Pelo shim .cmd os argumentos passariam pelo cmd.exe: aí a instrução de formato vai no stdin.
+    const { stdin: input } = formatPrompt(req.messages);
     const viaShim = cli.viaCmdShim;
-    const args = buildCliArgs(req.model, viaShim ? undefined : systemAppend || undefined);
-    const input = viaShim && systemAppend ? `${systemAppend}\n\n${stdin}` : stdin;
+    // Pelo shim .cmd os argumentos passam pelo cmd.exe: o prompt de sistema é texto fixo e sem metacaracteres.
+    const args = buildCliArgs(req.model, SYSTEM_PROMPT);
     const { env } = buildChildEnv(this.opts.env ?? process.env);
 
-    const tmp = await mkdtemp(path.join(os.tmpdir(), 'sidethreads-'));
+    const runDir = this.opts.runDir ?? path.join(os.tmpdir(), 'sidethreads-run');
+    await mkdir(runDir, { recursive: true });
     // Pelo cmd.exe a linha vai pronta e literal (windowsVerbatimArguments): assim um caminho com espaço funciona.
     const [file, fullArgs]: [string, string[]] = viaShim
       ? [env.ComSpec ?? 'cmd.exe', [cmdShimCommandLine(cli.path, args)]]
       : [cli.path, [...cli.prefixArgs, ...args]];
     const child = spawn(file, fullArgs, {
-      cwd: tmp,
+      cwd: runDir,
       windowsVerbatimArguments: viaShim,
       env,
       shell: false,
@@ -163,7 +194,6 @@ export class ClaudeCodeCliProvider implements ModelProvider {
       req.signal.removeEventListener('abort', onAbort);
       if (!exited) killTree(child);
       rl.close();
-      await rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
     }
   }
 }

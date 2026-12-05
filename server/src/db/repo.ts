@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
-import type { CanvasGraph, CanvasRow, CardRow, CardStatus, ColumnRow, Origin, ProjectRow, Viewport } from '@sidethreads/shared';
+import type { CanvasGraph, CanvasRow, CardRow, CardRun, CardStatus, ColumnRow, Origin, ProjectRow, Viewport } from '@sidethreads/shared';
 
 export type { CanvasGraph, CanvasRow, CardRow, ColumnRow, ProjectRow, Viewport } from '@sidethreads/shared';
 
@@ -161,6 +161,27 @@ export class Repo {
   }
 
   // Cards
+  /** Ids do card e de todos os descendentes (pelos pais; ramos ancorados neles entram também). */
+  cardSubtree(id: string): string[] {
+    return this.all(
+      'WITH RECURSIVE t(id) AS (SELECT id FROM cards WHERE id = ? UNION SELECT c.id FROM cards c JOIN t ON c.parent_id = t.id) SELECT id FROM t',
+      id,
+    ).map((r) => String(r.id));
+  }
+  /** Exclui o card; o banco leva junto os descendentes e as colunas ancoradas neles (ON DELETE CASCADE). */
+  deleteCard(id: string): boolean {
+    return this.transaction(() => {
+      const c = this.getCard(id);
+      if (!c) return false;
+      this.run('DELETE FROM cards WHERE id = ?', id);
+      // Um ramo que ficou sem cards some também (a coluna principal fica, mesmo vazia).
+      this.run(
+        'DELETE FROM columns WHERE canvas_id = ? AND anchor_card_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM cards WHERE cards.column_id = columns.id)',
+        c.canvasId,
+      );
+      return true;
+    });
+  }
   getCard(id: string): CardRow | null {
     const r = this.get('SELECT * FROM cards WHERE id = ?', id);
     return r ? card(r) : null;
@@ -220,6 +241,64 @@ export class Repo {
   /** Zera a resposta e devolve o card para a fila (Tentar de novo). */
   resetForRetry(id: string): void {
     this.run("UPDATE cards SET answer = '', error_text = NULL, status = 'queued' WHERE id = ?", id);
+  }
+  /** Troca a pergunta e devolve o card para a fila (Editar > Substituir). */
+  replaceQuestion(id: string, question: string, model: string): void {
+    this.run("UPDATE cards SET question = ?, model = ?, answer = '', error_text = NULL, status = 'queued' WHERE id = ?", question, model, id);
+  }
+  /**
+   * Muda o pai do card (C3): ele e tudo o que vem depois dele na coluna passam para uma coluna nova ancorada em
+   * `newParentId`. Se ele abre a própria coluna, é a coluna inteira que muda de âncora (a citação, que era do pai
+   * antigo, sai). Quem se mexeu volta ao layout automático (pinned = 0).
+   */
+  moveCard(id: string, newParentId: string): void {
+    this.transaction(() => {
+      const c = this.getCard(id)!;
+      const col = this.get('SELECT * FROM columns WHERE id = ?', c.columnId)!;
+      const opensColumn = c.parentId === ((col.anchor_card_id as string | null) ?? null);
+      const moving = this.all('SELECT id FROM cards WHERE column_id = ? AND seq >= ? ORDER BY seq', c.columnId, c.seq).map((r) => String(r.id));
+      if (opensColumn) {
+        this.run('UPDATE columns SET anchor_card_id = ?, quote_text = NULL WHERE id = ?', newParentId, c.columnId);
+      } else {
+        const colId = randomUUID();
+        this.run('INSERT INTO columns (id, canvas_id, anchor_card_id, quote_text, created_at) VALUES (?, ?, ?, NULL, ?)', colId, c.canvasId, newParentId, Date.now());
+        moving.forEach((cid, i) => this.run('UPDATE cards SET column_id = ?, seq = ? WHERE id = ?', colId, i + 1, cid));
+      }
+      this.run('UPDATE cards SET parent_id = ? WHERE id = ?', newParentId, id);
+      for (const cid of this.cardSubtree(id)) this.run('UPDATE cards SET pinned = 0 WHERE id = ?', cid);
+    });
+  }
+  insertRun(cardId: string, r: CardRun): void {
+    this.run(
+      'INSERT INTO card_runs (card_id, started_at, duration_ms, status, model, input_tokens, output_tokens, cache_read, cache_write, cost_usd, context_card_ids_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      cardId, r.startedAt, r.durationMs, r.status, r.model, r.inputTokens, r.outputTokens, r.cacheReadTokens, r.cacheWriteTokens, r.costUsd,
+      JSON.stringify(r.contextCardIds),
+    );
+  }
+  /** Execuções do card, mais recente primeiro. */
+  listRuns(cardId: string): CardRun[] {
+    const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+    return this.all('SELECT * FROM card_runs WHERE card_id = ? ORDER BY started_at DESC, id DESC', cardId).map((r) => {
+      let ids: string[] = [];
+      try {
+        const parsed: unknown = JSON.parse(String(r.context_card_ids_json));
+        if (Array.isArray(parsed)) ids = parsed.filter((x): x is string => typeof x === 'string');
+      } catch {
+        // linha antiga ou corrompida: sem contexto
+      }
+      return {
+        startedAt: Number(r.started_at),
+        durationMs: Number(r.duration_ms),
+        status: String(r.status) as CardRun['status'],
+        model: String(r.model),
+        inputTokens: n(r.input_tokens),
+        outputTokens: n(r.output_tokens),
+        cacheReadTokens: n(r.cache_read),
+        cacheWriteTokens: n(r.cache_write),
+        costUsd: n(r.cost_usd),
+        contextCardIds: ids,
+      };
+    });
   }
   /** Ao subir o servidor: nada está rodando, então streaming/queued viram stopped. */
   markInterruptedOnBoot(): number {

@@ -6,17 +6,21 @@ export interface KeyLike {
   metaKey: boolean;
   shiftKey: boolean;
   altKey: boolean;
+  /** Teclado de IME (japonês, chinês...) confirmando uma palavra: o Enter é dele. */
+  isComposing?: boolean;
 }
 
 /**
  * Traduz uma tecla em ação. Atalhos de uma tecla só valem fora de campos de texto;
- * Ctrl/⌘+K, Ctrl/⌘+Enter e Esc valem em qualquer lugar.
+ * Ctrl/⌘+K, Ctrl/⌘+Enter e Esc valem em qualquer lugar. Enter sozinho em campo de texto (`inTextField`) também é 'send'
+ * (Shift+Enter quebra a linha); quem recebe a ação confere se o foco é mesmo o campo de pergunta.
  */
-export function matchShortcut(e: KeyLike, focusedInInput: boolean): Shortcut | null {
+export function matchShortcut(e: KeyLike, focusedInInput: boolean, inTextField = false): Shortcut | null {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && !e.altKey && e.key.toLowerCase() === 'k') return 'search';
   if (mod && e.key === 'Enter') return 'send';
   if (e.key === 'Escape') return 'escape';
+  if (e.key === 'Enter' && inTextField && !e.shiftKey && !e.altKey && !mod && !e.isComposing) return 'send';
   if (focusedInInput || mod || e.altKey) return null;
 
   switch (e.key) {

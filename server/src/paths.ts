@@ -17,3 +17,6 @@ export function webDir(env: NodeJS.ProcessEnv = process.env): string | undefined
   if (env.SIDETHREADS_WEB_DIR) return path.resolve(env.SIDETHREADS_WEB_DIR);
   return env.NODE_ENV === 'production' ? path.join(repoRoot, 'web', 'dist') : undefined;
 }
+
+/** Pasta de trabalho fixa e vazia do CLI (o CLI roda sem ferramentas, então nada entra nela). */
+export const runDir = (env: NodeJS.ProcessEnv = process.env) => path.join(dataDir(env), 'run');

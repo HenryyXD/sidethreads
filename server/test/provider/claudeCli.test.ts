@@ -1,10 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClaudeCodeCliProvider } from '../../src/provider/claudeCli.ts';
 import { cmdShimCommandLine, resolveCmdShim } from '../../src/provider/locateCli.ts';
+import { SYSTEM_PROMPT } from '../../src/provider/promptFormat.ts';
 import type { ProviderEvent } from '../../src/provider/types.ts';
 
 const fake = fileURLToPath(new URL('../fixtures/fake-claude.mjs', import.meta.url));
@@ -18,8 +19,9 @@ function scratch() {
   return d;
 }
 
-function provider(mode: string, report: string) {
+function provider(mode: string, report: string, runDir = path.join(scratch(), 'run')) {
   return new ClaudeCodeCliProvider({
+    runDir,
     locate: async () => ({ path: process.execPath, prefixArgs: [fake], viaCmdShim: false, version: 'fake' }),
     env: { ...process.env, FAKE_MODE: mode, FAKE_REPORT: report, ANTHROPIC_API_KEY: 'sk-test-nao-usar' },
   });
@@ -32,9 +34,10 @@ async function collect(p: ClaudeCodeCliProvider, question: string, signal = new 
 }
 
 describe('ClaudeCodeCliProvider (CLI falso)', () => {
-  it('acentos e emoji chegam intactos no stdin; flags certas; sem API key; cwd temporário apagado no fim', async () => {
+  it('acentos e emoji chegam intactos no stdin; flags certas; sem API key; pasta de trabalho fixa', async () => {
     const report = path.join(scratch(), 'r.json');
-    const evs = await collect(provider('ok', report), 'Explique a ação do coração 💡');
+    const runDir = path.join(scratch(), 'run');
+    const evs = await collect(provider('ok', report, runDir), 'Explique a ação do coração 💡');
     const r = JSON.parse(readFileSync(report, 'utf8'));
     expect(r.stdin).toContain('Explique a ação do coração 💡');
     expect(evs.filter((e) => e.type === 'delta').map((e) => e.type === 'delta' && e.text).join('')).toContain('coração 💡');
@@ -43,8 +46,11 @@ describe('ClaudeCodeCliProvider (CLI falso)', () => {
     expect(r.argv).toEqual(expect.arrayContaining(['-p', '--no-session-persistence', '--strict-mcp-config', '--disable-slash-commands']));
     expect(r.argv[r.argv.indexOf('--tools') + 1]).toBe('');
     expect(r.hasApiKey).toBe(false);
-    expect(path.basename(r.cwd)).toMatch(/^sidethreads-/);
-    expect(existsSync(r.cwd)).toBe(false);
+    expect(r.argv[r.argv.indexOf('--system-prompt') + 1]).toBe(SYSTEM_PROMPT);
+    expect(r.argv).not.toContain('--append-system-prompt');
+    // macOS reports /var/... as /private/var/... (symlink), so compare real paths.
+    expect(realpathSync(r.cwd)).toBe(realpathSync(runDir));
+    expect(readdirSync(runDir)).toEqual([]);
   });
 
   it('origem da chave ≠ plano → erro api-key-env', async () => {
@@ -79,7 +85,6 @@ describe('ClaudeCodeCliProvider (CLI falso)', () => {
     const r = JSON.parse(readFileSync(report, 'utf8'));
     expect(evs.some((e) => e.type === 'error' || e.type === 'done')).toBe(false);
     await vi.waitFor(() => expect(() => process.kill(r.pid, 0)).toThrow(), { timeout: 5000 });
-    expect(existsSync(r.cwd)).toBe(false);
   }, 15000);
 });
 
@@ -100,4 +105,32 @@ describe('shim .cmd com espaço no caminho (revisão final #2)', () => {
     const line = cmdShimCommandLine(String.raw`C:\Users\Jane Doe\AppData\Roaming\npm\claude.cmd`, ['-p', '--tools', '', '--model', 'haiku']);
     expect(line).toBe(String.raw`/d /s /c ""C:\Users\Jane Doe\AppData\Roaming\npm\claude.cmd" -p --tools "" --model haiku"`);
   });
+});
+
+describe('killTree', () => {
+  it('mata o processo e o neto que ele abriu', async () => {
+    const { spawn } = await import('node:child_process');
+    const { killTree } = await import('../../src/provider/claudeCli.ts');
+    const parent = spawn(
+      process.execPath,
+      [
+        '-e',
+        "const {spawn}=require('node:child_process');const g=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});console.log(g.pid);setInterval(()=>{},1000)",
+      ],
+      { stdio: ['ignore', 'pipe', 'ignore'], detached: process.platform !== 'win32', windowsHide: true },
+    );
+    const grandchild = await new Promise<number>((resolve) => parent.stdout!.once('data', (d: Buffer) => resolve(Number(String(d).trim()))));
+    const exited = new Promise<void>((resolve) => parent.once('close', () => resolve()));
+    killTree(parent);
+    await exited;
+    const alive = (pid: number) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    await vi.waitFor(() => expect(alive(grandchild)).toBe(false), { timeout: 5000 });
+  }, 15_000);
 });

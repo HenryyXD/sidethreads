@@ -3,7 +3,7 @@ import { api } from '../api/client.ts';
 import { useT } from '../i18n/index.ts';
 import { appStore } from '../state/store.ts';
 
-const PRESETS = [
+export const PRESETS = [
   { id: 'sonnet', label: 'Sonnet' },
   { id: 'opus', label: 'Opus' },
   { id: 'haiku', label: 'Haiku' },

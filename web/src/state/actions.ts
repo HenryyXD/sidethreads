@@ -1,5 +1,8 @@
 import { api } from '../api/client.ts';
 import type { CardEvent } from '@sidethreads/shared';
+import { errorText } from '../api/errors.ts';
+import { t } from '../i18n/index.ts';
+import { readDefaultModel } from '../settings/prefs.ts';
 import { appStore } from './store.ts';
 
 const LAST_CANVAS = 'sidethreads.lastCanvas';
@@ -45,7 +48,7 @@ export async function deleteProject(id: string) {
 }
 
 export async function createCanvas(projectId: string, name: string) {
-  const c = await api.createCanvas(projectId, name);
+  const c = await api.createCanvas(projectId, name, readDefaultModel());
   await loadCanvases(projectId);
   openCanvas(c.id);
   return c;
@@ -60,6 +63,44 @@ export async function deleteCanvas(projectId: string, id: string) {
   await api.deleteCanvas(id);
   if (s().activeCanvasId === id) openCanvas(null);
   await loadCanvases(projectId);
+}
+
+/** Exclui o card e os descendentes (C2). O grafo local muda na hora; o SSE avisa as outras abas. */
+export async function deleteCard(id: string) {
+  const r = await api.deleteCard(id);
+  s().removeCards(r.removed);
+}
+
+/** Editar pergunta (C1). 'branch' abre um card irmão e seleciona; 'replace' responde de novo no lugar. */
+export async function editQuestion(cardId: string, question: string, mode: 'branch' | 'replace') {
+  const canvasId = s().graph?.canvas.id;
+  const r = await api.editCard(cardId, question, mode);
+  if (canvasId) await reloadGraph(canvasId);
+  s().selectCard(r.cardId);
+}
+
+/** Mover para outro pai (C3). */
+export async function moveCard(cardId: string, parentId: string) {
+  const canvasId = s().graph?.canvas.id;
+  await api.moveCard(cardId, parentId);
+  if (canvasId) await reloadGraph(canvasId);
+}
+
+/** Tentar de novo / Parar: se o servidor recusar ou não responder, o usuário vê um aviso em vez de nada. */
+export async function retryCard(id: string) {
+  try {
+    await api.retry(id);
+  } catch (e) {
+    s().pushToast(t('toast.retryFailed', { message: errorText(e) }));
+  }
+}
+
+export async function stopCard(id: string) {
+  try {
+    await api.stop(id);
+  } catch (e) {
+    s().pushToast(t('toast.stopFailed', { message: errorText(e) }));
+  }
 }
 
 export function openCanvas(id: string | null) {
@@ -109,6 +150,14 @@ export function onCardEvent(e: CardEvent) {
   const g = s().graph;
   if (!g || g.canvas.id !== e.canvasId) return;
   if (inflight > 0) buffered.push(e);
+  if (e.kind === 'removed') {
+    s().applyCardEvent(e);
+    return;
+  }
+  if (e.kind === 'changed') {
+    if (inflight === 0 && !reloading) reloading = reloadGraph(e.canvasId).finally(() => (reloading = null));
+    return;
+  }
   if (g.cards.some((c) => c.id === e.cardId)) {
     s().applyCardEvent(e);
     return;

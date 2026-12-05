@@ -13,6 +13,17 @@ const patchBody = {
   },
 } as const;
 
+/** Criar canvas: nome e, opcionalmente, o modelo (o padrão escolhido nas Configurações). */
+const createBody = {
+  type: 'object',
+  required: ['name'],
+  additionalProperties: false,
+  properties: {
+    name: nameBody.properties.name,
+    model: { type: 'string', pattern: MODEL_PATTERN },
+  },
+} as const;
+
 const viewportBody = {
   type: 'object',
   required: ['x', 'y', 'zoom'],
@@ -42,12 +53,12 @@ export async function canvasRoutes(api: FastifyInstance, { repo, manager, bus }:
     return repo.listCanvases(req.params.id);
   });
 
-  api.post<{ Params: IdParams; Body: { name: string } }>(
+  api.post<{ Params: IdParams; Body: { name: string; model?: string } }>(
     '/projects/:id/canvases',
-    { schema: { params: idParams, body: nameBody } },
+    { schema: { params: idParams, body: createBody } },
     async (req, reply) => {
       if (!repo.getProject(req.params.id)) throw new NotFoundError();
-      return reply.code(201).send(repo.createCanvas(req.params.id, req.body.name.trim()));
+      return reply.code(201).send(repo.createCanvas(req.params.id, req.body.name.trim(), req.body.model));
     },
   );
 

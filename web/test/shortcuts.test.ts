@@ -15,7 +15,14 @@ describe('matchShortcut', () => {
   it('Ctrl/⌘+Enter envia dentro do input', () => {
     expect(matchShortcut(k('Enter', { ctrlKey: true }), true)).toBe('send');
     expect(matchShortcut(k('Enter', { metaKey: true }), true)).toBe('send');
-    expect(matchShortcut(k('Enter'), true)).toBeNull();
+  });
+
+  it('Enter envia dentro do input; Shift+Enter quebra a linha; IME não envia', () => {
+    expect(matchShortcut(k('Enter'), true, true)).toBe('send');
+    expect(matchShortcut(k('Enter', { shiftKey: true }), true, true)).toBeNull();
+    expect(matchShortcut(k('Enter', { altKey: true }), true, true)).toBeNull();
+    expect(matchShortcut({ ...k('Enter'), isComposing: true }, true, true)).toBeNull();
+    expect(matchShortcut(k('Enter'), true)).toBeNull(); // foco num botão: o Enter é do botão
   });
 
   it('Ctrl/⌘+K busca em qualquer lugar', () => {

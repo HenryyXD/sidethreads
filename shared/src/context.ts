@@ -27,6 +27,12 @@ function withQuote(question: string, quote: string | null): string {
   return quote ? `${quoteBlock(quote)}\n\n${question}` : question;
 }
 
+/** Cards do caminho até `fromId` que entram no histórico (os com erro ou na fila ficam de fora). */
+export function contextPath(cards: Map<string, CardNode>, fromId: string | null): CardNode[] {
+  if (fromId === null) return [];
+  return ancestorPath(cards, fromId).filter((c) => c.status !== 'error' && c.status !== 'queued');
+}
+
 /**
  * Monta o histórico enviado ao modelo ao perguntar a partir de `fromId`
  * (spec §7): só o caminho de ancestrais, nunca irmãos, ramos ou cards posteriores.
@@ -40,8 +46,7 @@ export function buildContext(
 ): ContextMessage[] {
   const msgs: ContextMessage[] = [];
   if (fromId !== null) {
-    for (const card of ancestorPath(cards, fromId)) {
-      if (card.status === 'error' || card.status === 'queued') continue;
+    for (const card of contextPath(cards, fromId)) {
       const col = columns.get(card.columnId);
       const opensColumn = col !== undefined && col.quoteText !== null && card.parentId === col.anchorCardId;
       msgs.push({ role: 'user', text: withQuote(card.question, opensColumn ? col.quoteText : null) });

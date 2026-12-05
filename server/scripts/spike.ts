@@ -2,7 +2,7 @@
 // Uso: npm run spike -w server   (gasta algumas mensagens do plano, modelo haiku)
 import { buildContext, type CardNode, type ColumnInfo, type ContextMessage } from '@sidethreads/shared';
 import { ClaudeCodeCliProvider, removedEnvAtBoot } from '../src/provider/claudeCli.ts';
-import { formatPrompt } from '../src/provider/promptFormat.ts';
+import { formatPrompt, SYSTEM_PROMPT } from '../src/provider/promptFormat.ts';
 import type { ProviderEvent } from '../src/provider/types.ts';
 
 const provider = new ClaudeCodeCliProvider();
@@ -108,7 +108,7 @@ for (let i = 0; i < 6; i++) realistic.push({ role: 'user', text: `Pergunta ${i +
 realistic.push({ role: 'user', text: 'E no pôr do sol?' });
 const ovB = overhead(msgsB);
 const ovR = overhead(realistic);
-console.log(`\noverhead formatPrompt: cenário (b) ${ovB.pct.toFixed(1)}% (${ovB.content}→${ovB.stdin} chars); conversa realista ${ovR.pct.toFixed(2)}% (${ovR.content}→${ovR.stdin} chars). A instrução de formato (${formatPrompt(msgsB).systemAppend.length} chars) vai no system prompt, uma vez por pergunta.`);
+console.log(`\noverhead formatPrompt: cenário (b) ${ovB.pct.toFixed(1)}% (${ovB.content}→${ovB.stdin} chars); conversa realista ${ovR.pct.toFixed(2)}% (${ovR.content}→${ovR.stdin} chars). O prompt de sistema (${SYSTEM_PROMPT.length} chars) é fixo e vai com --system-prompt.`);
 results.push({ name: 'overhead < 5% (conversa realista)', pass: ovR.pct < 5, detail: `${ovR.pct.toFixed(2)}%` });
 
 console.log('\nResumo:');

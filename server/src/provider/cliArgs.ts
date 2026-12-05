@@ -6,8 +6,11 @@ export const STRIPPED_ENV = [
   'CLAUDE_CODE_USE_VERTEX',
 ] as const;
 
-/** Flags do modo "só conversa" (spec §8). Nunca `--bare`: ele pula o login do plano. */
-export function buildCliArgs(model: string, appendSystemPrompt?: string): string[] {
+/**
+ * Flags do modo "só conversa" (spec §8). Nunca `--bare`: ele pula o login do plano.
+ * `--system-prompt` substitui o prompt de agente do Claude Code; nunca `--append-system-prompt`.
+ */
+export function buildCliArgs(model: string, systemPrompt: string): string[] {
   const args = [
     '-p',
     '--output-format', 'stream-json',
@@ -19,8 +22,8 @@ export function buildCliArgs(model: string, appendSystemPrompt?: string): string
     '--strict-mcp-config',
     '--disable-slash-commands',
     '--model', model,
+    '--system-prompt', systemPrompt,
   ];
-  if (appendSystemPrompt) args.push('--append-system-prompt', appendSystemPrompt);
   return args;
 }
 

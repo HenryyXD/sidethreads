@@ -66,4 +66,22 @@ export const migrations: string[] = [
     imported_at INTEGER NOT NULL
   );
   `,
+  // 2: execuções de cada card (C4). Uma linha por tentativa; tokens e custo vêm do CLI.
+  `
+  CREATE TABLE card_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+    started_at INTEGER NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    model TEXT NOT NULL,
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    cache_read INTEGER,
+    cache_write INTEGER,
+    cost_usd REAL,
+    context_card_ids_json TEXT NOT NULL DEFAULT '[]'
+  );
+  CREATE INDEX card_runs_card ON card_runs(card_id);
+  `,
 ];

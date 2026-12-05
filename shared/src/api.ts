@@ -70,7 +70,35 @@ export type ErrorKind = 'not-installed' | 'not-logged-in' | 'rate-limited' | 'ap
 export type CardEvent = { seq?: number; cardId: string; canvasId: string } & (
   | { kind: 'status'; status: CardStatus; errorText?: string; errorKind?: ErrorKind }
   | { kind: 'delta'; text: string }
+  /** O card `cardId` foi excluído com os descendentes (`cardIds`, inclusive ele). */
+  | { kind: 'removed'; cardIds: string[] }
+  /** O card mudou de lugar na árvore ou de pergunta (C1/C3): quem não tiver a versão nova recarrega o grafo. */
+  | { kind: 'changed' }
 );
+
+/** Uma execução de um card (C4). Tokens e custo vêm do CLI; null quando ele não informou (parado, erro). */
+export interface CardRun {
+  startedAt: number;
+  durationMs: number;
+  status: 'done' | 'stopped' | 'error';
+  model: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  cacheReadTokens: number | null;
+  cacheWriteTokens: number | null;
+  /** Quanto custaria na API (o CLI calcula pelo preço de tabela). No plano não é cobrado. */
+  costUsd: number | null;
+  contextCardIds: string[];
+}
+
+export interface CardDetails {
+  cardId: string;
+  createdAt: number;
+  /** Mais recente primeiro. */
+  runs: CardRun[];
+  /** Cards do contexto da última execução, na ordem enviada. `question` null = card já apagado. */
+  context: { id: string; question: string | null }[];
+}
 
 export interface Health {
   cli: { path: string; version: string } | null;

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api/client.ts';
+import { errorText } from '../api/errors.ts';
 import { revealCard } from '../canvas/camera.ts';
 import { CloseIcon } from '../components/icons.tsx';
 import { ModelSelect } from '../components/ModelSelect.tsx';
@@ -11,8 +12,14 @@ import { appStore, useApp } from '../state/store.ts';
 import { setComposerFocuser } from './focus.ts';
 import { describeTarget } from './target.ts';
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-const SEND_KEY = isMac ? '⌘ Enter' : 'Ctrl Enter';
+
+const SEND_KEY = 'Enter';
+const NEWLINE_KEY = 'Shift+Enter';
+
+/** Põe as teclas citadas na dica em <kbd>. */
+function hint(text: string) {
+  return text.split(new RegExp(`(${NEWLINE_KEY}|${SEND_KEY})`)).map((part, i) => (part === SEND_KEY || part === NEWLINE_KEY ? <kbd key={i}>{part}</kbd> : part));
+}
 
 /** Campo fixo embaixo: "Respondendo em: ‹coluna› ↳ ‹card›", envio, parar e modelo. */
 export function Composer() {
@@ -71,14 +78,14 @@ export function Composer() {
       appStore.getState().selectCard(r.cardId);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setError(t('composer.busyError'));
-      else setError(t('composer.failed', { message: e instanceof Error ? e.message : String(e) }));
+      else setError(t('composer.failed', { message: errorText(e) }));
     } finally {
       setSending(false);
     }
   };
 
   const stop = () => {
-    if (target?.busy && target.cardId) void api.stop(target.cardId).catch(() => undefined);
+    if (target?.busy && target.cardId) void actions.stopCard(target.cardId);
   };
 
   latest.current = {
@@ -97,7 +104,7 @@ export function Composer() {
       const ctx = focusContext(document.activeElement as HTMLElement | null);
       if (ctx === 'dialog') return;
       const typing = ctx !== 'none';
-      const action = matchShortcut(e, typing);
+      const action = matchShortcut(e, typing, ctx === 'typing');
       if (!action) return;
       const s = appStore.getState();
       switch (action) {
@@ -187,7 +194,7 @@ export function Composer() {
             {error}
           </span>
         ) : (
-          <span className="hint">{t('composer.sendHint', { key: SEND_KEY }).split(SEND_KEY).flatMap((part, i) => (i === 0 ? [part] : [<kbd key={i}>{SEND_KEY}</kbd>, part]))}</span>
+          <span className="hint">{hint(t('composer.sendHint', { send: SEND_KEY, newline: NEWLINE_KEY }))}</span>
         )}
         <span className="spacer" />
         {busy ? (
