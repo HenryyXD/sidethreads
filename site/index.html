@@ -1,117 +1,90 @@
 <!doctype html>
-<html lang="en" data-type="software" data-radius="soft" data-ground="sand" data-buttons="pill" data-motion>
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SideThreads: ask about one line without losing the chat</title>
-<meta name="description" content="Select any passage in an AI answer and ask about it. The reply opens beside it as a branch, and the main chat stays where you were reading. Free, MIT, runs on your computer.">
+<title>SideThreads: chat with AI in branches, on a canvas</title>
+<meta name="description" content="Select a passage in any AI answer and ask about it. The reply opens next to it as a branch and the main chat stays put. Open source (MIT), runs on your computer with your own Claude login.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="SideThreads: ask about one line without losing the chat">
-<meta property="og:description" content="Select any passage in an AI answer and ask about it. The reply opens beside it as a branch, and the main chat stays where you were reading. Free, MIT, runs on your computer.">
+<meta property="og:title" content="SideThreads: chat with AI in branches, on a canvas">
+<meta property="og:description" content="Select a passage in any AI answer and ask about it. The reply opens next to it as a branch and the main chat stays put. Open source (MIT), runs on your computer with your own Claude login.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#f6f3ee">
+<meta name="theme-color" content="#07090d">
+<meta name="color-scheme" content="dark light">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>
-/* theme and language before the first paint: a saved choice, else the system's */
+/* theme, language and motion before the first paint. Dark is the default whatever the system prefers. */
 (function () {
-  var d = document.documentElement, t = null, l = null;
-  try { t = localStorage.getItem('st-theme'); l = localStorage.getItem('st-lang'); } catch (e) {}
-  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  var d = document.documentElement, t = null, l = null, m = null;
+  try { t = localStorage.getItem('st-theme'); l = localStorage.getItem('st-lang'); m = localStorage.getItem('st-motion'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = 'dark';
   if (l !== 'en' && l !== 'pt') l = /^pt\b/i.test(navigator.language || '') ? 'pt' : 'en';
   d.dataset.theme = t; d.lang = l === 'pt' ? 'pt-BR' : 'en';
+  if (m === 'off') d.dataset.motion = 'off';
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/system.css">
-<link rel="stylesheet" href="assets/ui/cards.css">
-<link rel="stylesheet" href="assets/motion/motion.css">
-<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
-<link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="assets/icons/icon.css">
-<style>
-:root {
-  --p-bg: #f6f3ee; --p-surface: #ece6dc; --p-ink: #1a1814; --p-muted: #5b554c;
-  --p-accent: #2f5fb8; --p-accent-ink: #ffffff; --p-action: #1a1814; --p-action-ink: #f6f3ee;
-  --p-inv-bg: #12151a; --p-inv-surface: #1a1e24; --p-inv-ink: #eef1f5; --p-inv-muted: #a3acb8;
-  --p-inv-accent: #8db1ff; --p-inv-accent-ink: #12151a; --p-inv-action: #eef1f5; --p-inv-action-ink: #12151a;
-  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
-  --font-text: "Geist", system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.018em;
-  --display-tracking-xl: -0.024em;
-}
-</style>
-<link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="st.css?v=17">
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-<script src="assets/backgrounds/backgrounds.js"></script>
-<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="assets/moments/moments.js">
-<link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="st.css?v=21">
 </head>
 <body>
-<!--
-  Plan
-  1. Kind: software (a local, open-source app: a branching canvas for thinking with your AI). Audience: everyday
-     AI users (students, researchers, professionals), so the tone is plain and the terminal detail sits in the FAQ.
-  2. Deal: hero centred, nav-centre, footer-dark, close-word, rhythm dark-band, buttons pill (ink), mark stack,
-     moment iris-opens, palette warm paper (an off-white ground, ink buttons, and blue kept to what the product
-     itself marks in blue: passages and branch lines), type Source Serif 4 display over Geist text (the app's
-     own reading face and UI face), radius soft. Light and dark themes, EN and PT.
-  Voice: plain, warm, exact. No claim the code does not back: today it runs through Claude Code only.
-  Main action: "Get it on GitHub".
-  Screens
-  - hero (1): the h1 is the user's situation; the window is the canvas itself, playable. It plays one branch on
-    its own (JR Pass), then leaves the second passage (Suica) to the visitor.
-  - uses (1): tabs, Study / Trip / Contract / Work; each draws the branch line from a passage to its card.
-  - how (1): the tree, the path to the root lit.
-  - privacy (1, dark band, iris-opens): plain facts and a flow of what stays on the computer and what leaves.
-  - install (1): one copyable block, the plain requirement line, the roadmap in one sentence.
-  - faq (1), footer closing (close-word, footer-dark).
--->
-<header class="nav nav--centre">
+<a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="nav">
   <div class="wrap nav__bar">
-    <a class="skip-link" href="#top" data-i18n="skip">Skip to content</a>
-    <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>SideThreads</a>
-    <nav class="nav__links" aria-label="Main" data-i18n-aria="nav">
-      <div class="nav__item"><a class="nav__link" href="#uses" data-i18n="n-uses">Use cases</a></div>
-      <div class="nav__item"><a class="nav__link" href="#how" data-i18n="n-how">How it works</a></div>
-      <div class="nav__item"><a class="nav__link" href="#privacy" data-i18n="n-privacy">Privacy</a></div>
-      <div class="nav__item"><a class="nav__link" href="#install" data-i18n="n-install">Install</a></div>
+    <a class="nav__logo" href="#top" aria-label="SideThreads"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="lg-bg"/><rect x="6" y="7" width="20" height="5" rx="2.5" class="lg-a"/><rect x="6" y="13.5" width="14" height="5" rx="2.5" class="lg-b"/><rect x="6" y="20" width="9" height="5" rx="2.5" class="lg-a"/></svg><span translate="no">SideThreads</span></a>
+    <nav class="nav__links" id="nav-links" aria-label="Main" data-i18n-aria="nav">
+      <a href="#uses" data-i18n="n-uses">Uses</a>
+      <a href="#how" data-i18n="n-how">How it works</a>
+      <a href="#features" data-i18n="n-feat">What's new</a>
+      <a href="#privacy" data-i18n="n-privacy">Privacy</a>
+      <a href="#install" data-i18n="n-install">Install</a>
+      <a href="#faq" data-i18n="n-faq">FAQ</a>
     </nav>
     <div class="nav__actions">
-      <button type="button" class="st-tgl st-tgl--lang" data-st-lang aria-label="Ver em português"><span>PT</span></button>
-      <button type="button" class="st-tgl" data-st-theme aria-label="Switch to dark theme">
-        <svg class="st-tgl__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
-        <svg class="st-tgl__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <button type="button" class="tgl tgl--lang" data-st-lang aria-label="PT: ver em português"><span translate="no">PT</span></button>
+      <button type="button" class="tgl" data-st-theme aria-label="Switch to light theme">
+        <svg class="tgl__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="tgl__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button>
-      <a class="btn btn--primary st-nav-cta" href="https://github.com/HenryyXD/sidethreads" data-i18n="cta">Get it on GitHub</a>
+      <button type="button" class="tgl" data-st-motion aria-pressed="false" aria-label="Pause page motion">
+        <svg class="tgl__pz" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+        <svg class="tgl__pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+      </button>
+      <a class="btn btn--ink nav__cta" href="https://github.com/HenryyXD/sidethreads"><span data-i18n="cta">Get it on GitHub</span></a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu" data-i18n-aria="menu">
+        <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14"/></svg>
+      </button>
     </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
   </div>
 </header>
 
-<main id="top">
-  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text">
-      <div class="hero__c">
-        <h1 id="hero-h" data-i18n="h1">Ask about <em>one line</em> without losing the whole chat.</h1>
-        <p class="hero__lead" data-i18n="lead">Select any passage in an answer and ask. The reply opens beside it as a branch, and the main chat stays where you were reading. It runs on your computer, on the Claude plan you already pay for.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="https://github.com/HenryyXD/sidethreads"><span data-i18n="cta">Get it on GitHub</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#uses" data-i18n="cta2">See it in use</a></div>
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="hero-h" data-aurora="hero">
+    <div class="wrap hero__in">
+      <a class="pill-link" href="#features"><b translate="no">0.2</b><span data-i18n="badge">Auto layout, edit and move cards, card details</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <h1 id="hero-h" data-i18n="h1">A canvas for chatting with AI <em>in branches</em></h1>
+      <p class="hero__lead" data-i18n="lead">Select a passage in any answer and ask about it. The reply opens next to it, and the main chat stays where you left it. It runs on your computer, with your own Claude login.</p>
+      <div class="btn-row">
+        <a class="btn btn--ink btn--lg" href="https://github.com/HenryyXD/sidethreads"><span data-i18n="cta">Get it on GitHub</span><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9M6.5 2.5 10 6l-3.5 3.5"/></svg></a>
+        <a class="btn btn--glass btn--lg" href="#install" data-i18n="cta2">How to install</a>
       </div>
-      <div class="hero__window st-stage">
-        <div class="ly-piece st st-win st-app" data-ui="" data-st-play role="group" aria-label="SideThreads canvas you can try: answers are written in advance" data-i18n-aria="app-aria">
+      <ul class="chips" aria-label="Facts" data-i18n-aria="facts">
+        <li data-i18n="chip1">MIT license</li>
+        <li data-i18n="chip2">One SQLite file on your disk</li>
+        <li data-i18n="chip3">No telemetry</li>
+        <li data-i18n="chip4">Node 22.5 or newer</li>
+      </ul>
+    </div>
+
+    <div class="wrap stage-wrap">
+      <div class="stage">
+        <div class="stage__glow" aria-hidden="true"></div>
+        <div class="st st-app" data-st-play data-demo="idle" role="group" aria-label="A SideThreads canvas that plays a short demo. You can also click a passage to try it. The answers are written in advance." data-i18n-aria="app-aria">
           <div class="st-side">
-            <div class="st-side__logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg>SideThreads</div>
+            <div class="st-side__logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg><span translate="no">SideThreads</span></div>
             <span class="st-side__new" data-i18n="s-new">+ New canvas</span>
             <div><p class="st-side__h" data-i18n="s-projects">Projects</p>
               <ul>
@@ -123,15 +96,19 @@
                 <li data-i18n="s-work">Work</li>
               </ul>
             </div>
-            <div class="st-side__foot"><i></i><span data-i18n="s-conn">AI connected</span></div>
+            <div class="st-side__foot"><i></i><span data-i18n="s-conn">Claude connected</span></div>
           </div>
           <div class="st-main">
             <div class="st-crumb"><span class="st-win__dots"><i></i><i></i><i></i></span><span class="st-crumb__path" data-i18n="crumb"><b>Trips</b> / Japan in April</span><span class="st-win__sp"></span>
-              <div class="st-guide" aria-live="polite"><span><b></b><i class="st-guide__w" data-i18n="g1">Pick a passage</i></span><span><b></b><i class="st-guide__w" data-i18n="g2">Ask about it</i></span><span><b></b><i class="st-guide__w" data-i18n="g3">Watch it answer</i></span></div>
+              <div class="st-guide" aria-live="off"><span><b></b><i class="st-guide__w" data-i18n="g1">Pick a passage</i></span><span><b></b><i class="st-guide__w" data-i18n="g2">Ask about it</i></span><span><b></b><i class="st-guide__w" data-i18n="g3">Watch it answer</i></span></div>
+              <button type="button" class="st-pause" data-demo-pause aria-pressed="false" aria-label="Pause the demo" data-i18n-aria="d-pause">
+                <svg class="st-pause__pz" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2v8M8.5 2v8"/></svg>
+                <svg class="st-pause__pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 1.5v9l7-4.5z"/></svg>
+              </button>
             </div>
             <div class="st-view st-grid">
               <div class="st-sizer"><div class="st-world"></div></div>
-              <div class="st-pop" role="dialog" aria-label="Passage"><button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg><span data-i18n="pop">Ask about this</span></button></div>
+              <div class="st-pop" role="dialog" aria-label="Passage" data-i18n-aria="pop-aria"><button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg><span data-i18n="pop">Ask about this</span></button></div>
               <button type="button" class="st-new" data-i18n="newresp">New response</button>
             </div>
             <div class="st-comp">
@@ -140,216 +117,315 @@
                 <textarea id="st-q" rows="1" aria-label="Your question" data-i18n-aria="q-aria" data-i18n-ph="q-ph" placeholder="Ask something…"></textarea>
                 <button type="button" class="st-sugg" hidden></button>
                 <button type="button" class="st-reset" hidden data-i18n="reset">Start over</button>
-                <span class="st-kbd" data-i18n="kbd">Ctrl Enter sends</span>
+                <span class="st-kbd" data-i18n="kbd">Enter sends</span>
                 <button type="button" class="st-send" disabled data-i18n="send">Send</button>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div></div>
+    </div>
   </section>
 
-  <section class="section" id="uses" style="--h: 1" aria-labelledby="uses-h">
+  <section class="section section--grid" id="uses" aria-labelledby="uses-h">
     <div class="wrap">
-      <div class="grid">
-        <h2 class="span-6" id="uses-h" data-i18n="u-h">The question always shows up mid-paragraph</h2>
-        <p class="span-6 start-7" data-i18n="u-p">Pick a tab. Each one shows an answer and the branch someone opened from one word in it.</p>
-      </div>
-      <div class="tabs st-tabs" role="tablist" aria-label="Use cases" data-i18n-aria="u-tabs">
+      <header class="sec-head">
+        <h2 id="uses-h" data-i18n="u-h">The question comes up halfway through an answer</h2>
+        <p class="sec-lead" data-i18n="u-p">Pick a situation. Each one shows an answer and the branch someone opened from a single phrase in it.</p>
+      </header>
+      <div class="tabs" role="tablist" aria-label="Situations" data-i18n-aria="u-tabs">
         <button class="tab" role="tab" id="t-study" aria-controls="p-study" aria-selected="true" data-i18n="t-study">Study</button>
-        <button class="tab" role="tab" id="t-trip" aria-controls="p-trip" aria-selected="false" data-i18n="t-trip">Trip planning</button>
-        <button class="tab" role="tab" id="t-lease" aria-controls="p-lease" aria-selected="false" data-i18n="t-lease">Reading a contract</button>
-        <button class="tab" role="tab" id="t-work" aria-controls="p-work" aria-selected="false" data-i18n="t-work">Work</button>
+        <button class="tab" role="tab" id="t-trip" aria-controls="p-trip" aria-selected="false" tabindex="-1" data-i18n="t-trip">Trip</button>
+        <button class="tab" role="tab" id="t-lease" aria-controls="p-lease" aria-selected="false" tabindex="-1" data-i18n="t-lease">Contract</button>
+        <button class="tab" role="tab" id="t-work" aria-controls="p-work" aria-selected="false" tabindex="-1" data-i18n="t-work">Work</button>
       </div>
-      <div class="frame st st-grid st-uses">
+      <div class="panel st st-grid st-uses">
         <div class="st-use" role="tabpanel" id="p-study" aria-labelledby="t-study">
-          <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
-          <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="us-q">How do vaccines train the immune system?</span></div>
-            <div class="st-card__body"><p data-i18n="us-a">A vaccine shows your body a harmless piece of a pathogen. Your immune system makes antibodies against it, then keeps <span class="st-mark">memory B cells</span> that recognise the real thing, so a later infection is met in days instead of weeks.</p></div></article>
-          <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="us-bq">How long do they last?</span></div>
-            <div class="st-card__body"><p class="st-quote" data-i18n="us-quote">memory B cells</p><p data-i18n="us-ba">It depends on the vaccine. After the measles vaccine, protection usually lasts for life. For tetanus, antibody levels fall, so adults get a booster about every ten years. Memory cells tend to outlast the antibodies, which is why a booster works so fast.</p></div></article>
+          <p class="st-use__sit" data-i18n="us-sit">You are reading about vaccines for an exam and hit a term you only half know.</p>
+          <div class="st-use__canvas">
+            <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
+            <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="us-q">How do vaccines train the immune system?</span></div>
+              <div class="st-card__body"><p data-i18n="us-a">A vaccine shows your body a harmless piece of a pathogen. Your immune system makes antibodies against it, then keeps <span class="st-mark">memory B cells</span> that recognise the real thing, so a later infection is met in days instead of weeks.</p></div></article>
+            <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="us-bq">How long do they last?</span></div>
+              <div class="st-card__body"><p class="st-quote" data-i18n="us-quote">memory B cells</p><p data-i18n="us-ba">It depends on the vaccine. After the measles vaccine, protection usually lasts for life. For tetanus, antibody levels fall, so adults get a booster about every ten years. Memory cells tend to outlast the antibodies, which is why a booster works so fast.</p></div></article>
+          </div>
         </div>
         <div class="st-use" role="tabpanel" id="p-trip" aria-labelledby="t-trip" hidden>
-          <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
-          <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ut-q">Plan a 10-day trip to Japan in April</span></div>
-            <div class="st-card__body"><p data-i18n="ut-a">Days 5 to 8 are for Kyoto. Start one morning at <span class="st-mark">Fushimi Inari</span>, then walk Arashiyama’s bamboo grove in the afternoon. Keep a whole day for Nara and its deer park, about an hour away by train.</p></div></article>
-          <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ut-bq">How early should I go?</span></div>
-            <div class="st-card__body"><p class="st-quote">Fushimi Inari</p><p data-i18n="ut-ba">Before 8 a.m. if you can. The shrine never closes, and the lower gates are quiet at dawn. By mid-morning the first stretch is packed. Most visitors turn back at the Yotsutsuji crossing, about 45 minutes up, which also has the best view of the city.</p></div></article>
+          <p class="st-use__sit" data-i18n="ut-sit">You have days 5 to 8 sorted for Kyoto and want one detail on one place.</p>
+          <div class="st-use__canvas">
+            <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
+            <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ut-q">Plan a 10-day trip to Japan in April</span></div>
+              <div class="st-card__body"><p data-i18n="ut-a">Days 5 to 8 are for Kyoto. Start one morning at <span class="st-mark">Fushimi Inari</span>, then walk Arashiyama’s bamboo grove in the afternoon. Keep a whole day for Nara and its deer park, about an hour away by train.</p></div></article>
+            <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ut-bq">How early should I go?</span></div>
+              <div class="st-card__body"><p class="st-quote" data-i18n="ut-quote">Fushimi Inari</p><p data-i18n="ut-ba">Before 8 a.m. if you can. The shrine never closes, and the lower gates are quiet at dawn. By mid-morning the first stretch is packed. Most visitors turn back at the Yotsutsuji crossing, about 45 minutes up, which also has the best view of the city.</p></div></article>
+          </div>
         </div>
         <div class="st-use" role="tabpanel" id="p-lease" aria-labelledby="t-lease" hidden>
-          <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
-          <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ul-q">What am I agreeing to in this lease?</span></div>
-            <div class="st-card__body"><p data-i18n="ul-a">A 12-month lease at a fixed rent, with a deposit of two months. You and your roommate sign as co-tenants with <span class="st-mark">joint and several liability</span>. Repairs from normal wear are the landlord’s; damage you cause is yours.</p></div></article>
-          <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ul-bq">Do I pay if my roommate doesn’t?</span></div>
-            <div class="st-card__body"><p class="st-quote" data-i18n="ul-quote">joint and several liability</p><p data-i18n="ul-ba">Usually, yes. Joint and several liability lets the landlord ask any one tenant for the whole rent, not just a share. You could then try to recover your roommate’s part from them. Rules differ by country and state, so check yours or ask a tenants’ advice service.</p></div></article>
+          <p class="st-use__sit" data-i18n="ul-sit">You and a roommate sign a lease next week and one clause stops you.</p>
+          <div class="st-use__canvas">
+            <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
+            <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ul-q">What am I agreeing to in this lease?</span></div>
+              <div class="st-card__body"><p data-i18n="ul-a">A 12-month lease at a fixed rent, with a deposit of two months. You and your roommate sign as co-tenants with <span class="st-mark">joint and several liability</span>. Repairs from normal wear are the landlord’s; damage you cause is yours.</p></div></article>
+            <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="ul-bq">Do I pay if my roommate doesn’t?</span></div>
+              <div class="st-card__body"><p class="st-quote" data-i18n="ul-quote">joint and several liability</p><p data-i18n="ul-ba">Usually, yes. Joint and several liability lets the landlord ask any one tenant for the whole rent, not just a share. You could then try to recover your roommate’s part from them. Rules differ by country and state, so check yours or ask a tenants’ advice service.</p></div></article>
+          </div>
         </div>
         <div class="st-use" role="tabpanel" id="p-work" aria-labelledby="t-work" hidden>
-          <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
-          <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="uw-q">Summarise the launch update for my manager</span></div>
-            <div class="st-card__body"><p data-i18n="uw-a">The launch is still set for the 14th. Design is done and the help articles are in review. The <span class="st-mark">critical path</span> runs through three steps, and the first of them is two days late.</p></div></article>
-          <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="uw-bq">What’s on it right now?</span></div>
-            <div class="st-card__body"><p class="st-quote" data-i18n="uw-quote">critical path</p><p data-i18n="uw-ba">The payment review, then the app store submission, then the launch email. Each one waits on the one before, so the two days lost on the payment review push the launch to the 16th unless it comes back early. The help articles can slip without moving the date.</p></div></article>
+          <p class="st-use__sit" data-i18n="uw-sit">Your manager wants the launch update in three lines.</p>
+          <div class="st-use__canvas">
+            <svg class="st-wire" aria-hidden="true"><path pathLength="1" d="M0 0"/><circle class="st-wire__dot" r="3.5" cx="-20" cy="-20"/></svg>
+            <article class="st-card st-card--main"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="uw-q">Summarise the launch update for my manager</span></div>
+              <div class="st-card__body"><p data-i18n="uw-a">The launch is still set for the 14th. Design is done and the help articles are in review. The <span class="st-mark">critical path</span> runs through three steps, and the first of them is two days late.</p></div></article>
+            <article class="st-card st-card--branch"><div class="st-card__head"><span class="st-card__q" aria-hidden="true">?</span><span data-i18n="uw-bq">What’s on it right now?</span></div>
+              <div class="st-card__body"><p class="st-quote" data-i18n="uw-quote">critical path</p><p data-i18n="uw-ba">The payment review, then the app store submission, then the launch email. Each one waits on the one before, so the two days lost on the payment review push the launch to the 16th unless it comes back early. The help articles can slip without moving the date.</p></div></article>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="how" style="--h: 1" aria-labelledby="how-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5 stack-6">
-          <h2 id="how-h" data-i18n="h-h">Your AI only reads the branch you're in</h2>
-          <p class="t-lead" data-i18n="h-p">When you ask from a branch, SideThreads sends that branch's cards up to the first question, in order. The other branches stay out, so a question about ramen in Osaka doesn't drag the JR Pass math into the answer.</p>
-          <ul class="facts">
-            <li data-i18n="h-f1">The main thread runs down one column</li>
-            <li data-i18n="h-f2">Branches open beside the passage they came from</li>
-            <li data-i18n="h-f3">Up to three questions run at once</li>
-          </ul>
-          <a class="link" href="https://github.com/HenryyXD/sidethreads#how-the-context-works" data-i18n="h-link">Read how the context is built</a>
-        </div>
-        <div class="frame frame--split span-6 start-7 st st-grid" role="img" aria-label="A tree of six cards: the path from one branch up to the first question is lit and sent, three other cards are left out" data-i18n-aria="h-aria">
-          <div class="st-tree" data-ly-steps="420" data-ly-hold="2400" aria-hidden="true">
+  <section class="section section--how" id="how" aria-labelledby="how-h">
+    <div class="wrap how">
+      <div class="how__text">
+        <h2 id="how-h" data-i18n="h-h">Each question carries only its own path</h2>
+        <p class="sec-lead" data-i18n="h-p">When you ask from a branch, SideThreads sends the cards from that one up to the first question, in order. The other branches stay out, so a question about ramen in Osaka never drags the JR Pass math into the answer.</p>
+        <ol class="steps">
+          <li><b data-i18n="h-s1">Select</b><span data-i18n="h-s1p">Mark a phrase in any answer and press Ask about the selected passage.</span></li>
+          <li><b data-i18n="h-s2">Ask</b><span data-i18n="h-s2p">A branch opens beside the card, with the quote on top. The main column does not move.</span></li>
+          <li><b data-i18n="h-s3">Branch again</b><span data-i18n="h-s3p">Branches can have branches. Up to three questions run at once.</span></li>
+        </ol>
+        <a class="link" href="https://github.com/HenryyXD/sidethreads#what-a-question-sends" data-i18n="h-link">What a question sends, in the README</a>
+      </div>
+      <div class="how__viz">
+        <div class="panel panel--tree st st-grid">
+          <div class="st-tree" role="img" aria-label="A tree of six cards. The path from one branch up to the first question is lit and sent. Three other cards are left out." data-i18n-aria="h-aria">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none">
               <path class="st-e" vector-effect="non-scaling-stroke" d="M30 16 V44"/>
               <path class="st-e" vector-effect="non-scaling-stroke" d="M30 44 V72"/>
               <path class="st-e" vector-effect="non-scaling-stroke" d="M30 16 C52 16 50 22 72 22"/>
               <path class="st-e" vector-effect="non-scaling-stroke" d="M30 16 C52 16 50 47 72 47"/>
               <path class="st-e" vector-effect="non-scaling-stroke" d="M30 44 C52 44 50 76 72 76"/>
-              <path class="st-e st-e--lit" vector-effect="non-scaling-stroke" pathLength="1" d="M72 76 C50 76 52 44 30 44" data-step data-step-at="1"/>
-              <path class="st-e st-e--lit" vector-effect="non-scaling-stroke" pathLength="1" d="M30 44 V16" data-step data-step-at="3"/>
+              <path class="st-e st-e--lit" vector-effect="non-scaling-stroke" d="M72 76 C50 76 52 44 30 44" data-step-at="1"/>
+              <path class="st-e st-e--lit" vector-effect="non-scaling-stroke" d="M30 44 V16" data-step-at="3"/>
             </svg>
-            <div class="st-node" style="left:30%;top:16%"><b data-i18n="tn1">Plan 10 days in Japan</b><span data-i18n="tmain">Main</span><i class="st-node__lit" data-step data-step-at="4"></i></div>
-            <div class="st-node" style="left:30%;top:44%"><b data-i18n="tn2">What should I book first?</b><span data-i18n="tmain">Main</span><i class="st-node__lit" data-step data-step-at="2"></i></div>
+            <div class="st-node" style="left:30%;top:16%"><b data-i18n="tn1">Plan 10 days in Japan</b><span data-i18n="tmain">Main</span><i class="st-node__lit" data-step-at="4"></i></div>
+            <div class="st-node" style="left:30%;top:44%"><b data-i18n="tn2">What should I book first?</b><span data-i18n="tmain">Main</span><i class="st-node__lit" data-step-at="2"></i></div>
             <div class="st-node is-dim" style="left:30%;top:72%"><b data-i18n="tn3">Best ramen in Osaka?</b><span data-i18n="tmain">Main</span></div>
             <div class="st-node is-dim" style="left:72%;top:22%"><b data-i18n="tn4">Is the JR Pass worth it?</b><span data-i18n="tbranch">Branch</span></div>
             <div class="st-node is-dim" style="left:72%;top:47%"><b data-i18n="tn5">Suica in Kyoto?</b><span data-i18n="tbranch">Branch</span></div>
-            <div class="st-node" style="left:72%;top:76%"><b data-i18n="tn6">Gion or near the station?</b><span data-i18n="tasking">Branch, asking</span><i class="st-node__lit" data-step data-step-at="0"></i></div>
-            <div class="st-sent" data-step data-step-at="5"><i></i><span data-i18n="tsent">3 cards sent, 3 left out</span></div>
+            <div class="st-node" style="left:72%;top:76%"><b data-i18n="tn6">Gion or near the station?</b><span data-i18n="tasking">Branch, asking</span><i class="st-node__lit" data-step-at="0"></i></div>
+            <div class="st-sent" data-step-at="5"><i></i><span data-i18n="tsent">3 cards sent, 3 left out</span></div>
           </div>
+          <button type="button" class="st-mini" data-tree-pause aria-pressed="false" aria-label="Pause the animation" data-i18n-aria="t-pause">
+            <svg class="st-mini__pz" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2v8M8.5 2v8"/></svg>
+            <svg class="st-mini__pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 1.5v9l7-4.5z"/></svg>
+          </button>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section ground-inverse" id="privacy" style="--h: 1" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="privacy-h">
+  <section class="section section--features" id="features" aria-labelledby="feat-h">
     <div class="wrap">
-      <div class="grid st-priv">
-        <div class="span-6 st-priv__text">
-          <h2 id="privacy-h" data-i18n="p-h">Your canvases are one file on your disk</h2>
-          <p class="t-lead" data-i18n="p-p">Every canvas lives in one SQLite file in your home folder. What leaves your computer is the question and the cards above it, through Claude Code, and nothing else.</p>
-          <dl class="st-facts">
-            <div><dt data-i18n="p-s1">Where it runs</dt><dd data-i18n="p-v1">Your computer</dd></div>
-            <div><dt data-i18n="p-s2">Account</dt><dd data-i18n="p-v2">None needed</dd></div>
-            <div><dt data-i18n="p-s3">Telemetry and analytics</dt><dd data-i18n="p-v3">None</dd></div>
-            <div><dt data-i18n="p-s4">Source code</dt><dd data-i18n="p-v4">Open, MIT license</dd></div>
-          </dl>
-          <a class="link" href="https://github.com/HenryyXD/sidethreads" data-i18n="p-link">Read every line on GitHub</a>
-        </div>
-        <figure class="span-6 st-flow" aria-labelledby="flow-cap">
-          <div class="st-flow__stage">
-            <svg class="st-flow__wires" viewBox="0 0 600 560" aria-hidden="true">
-              <rect class="st-flow__box" x="24" y="24" width="360" height="512" rx="18"/>
-              <path id="fw-nav" class="st-flow__wire" d="M130 130 C 200 130, 180 280, 250 280"/>
-              <path id="fw-db" class="st-flow__wire" d="M250 280 C 180 280, 200 430, 130 430"/>
-              <path id="fw-ai" class="st-flow__wire st-flow__wire--out" d="M250 280 H 520"/>
-              <g class="st-flow__pulses">
-                <circle r="5" class="st-flow__q"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.18;1" calcMode="linear"><mpath href="#fw-nav"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.18;.19;1"/></circle>
-                <circle r="5" class="st-flow__q"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.18;.38;1" calcMode="linear"><mpath href="#fw-ai"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.179;.18;.38;.39;1"/></circle>
-                <circle r="5" class="st-flow__a"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="1;1;0;0" keyTimes="0;.5;.7;1" calcMode="linear"><mpath href="#fw-ai"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.499;.5;.7;.71;1"/></circle>
-                <circle r="5" class="st-flow__a"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="1;1;0;0" keyTimes="0;.7;.86;1" calcMode="linear"><mpath href="#fw-nav"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.699;.7;.86;.87;1"/></circle>
-                <circle r="5" class="st-flow__s"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.7;.86;1" calcMode="linear"><mpath href="#fw-db"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.699;.7;.86;.87;1"/></circle>
+      <header class="sec-head">
+        <p class="eyebrow" data-i18n="f-eye">New in 0.2</p>
+        <h2 id="feat-h" data-i18n="f-h">A canvas that arranges itself, and cards you can change</h2>
+        <p class="sec-lead" data-i18n="f-p">Cards lay themselves out as a tree, and each one has a menu for editing and moving it.</p>
+      </header>
+      <div class="bento">
+        <article class="tile tile--a" data-tile>
+          <div class="tile__ui" aria-hidden="true">
+            <div class="frag frag--org">
+              <i class="fc fc1"></i><i class="fc fc2"></i><i class="fc fc3"></i><i class="fc fc4"></i>
+              <span class="fbtn" translate="no">Organize cards</span>
+            </div>
+          </div>
+          <h3 data-i18n="b1-h">Cards arrange themselves</h3>
+          <p data-i18n="b1-p">A tree layout with no overlaps, using each card's real height. When an answer grows, what hangs below it moves down. Drag a card to pin it. Organize cards puts everything back in order, dragged cards included.</p>
+        </article>
+        <article class="tile tile--b" data-tile>
+          <div class="tile__ui" aria-hidden="true">
+            <div class="frag frag--edit">
+              <div class="fcard"><b translate="no">Gion or near the station?</b><span class="fmenu" translate="no">Edit question…</span></div>
+              <div class="fcard fcard--new"><b translate="no">Gion or near Kyoto Station for 3 nights?</b></div>
+            </div>
+          </div>
+          <h3 data-i18n="b2-h">Edit a question as a branch</h3>
+          <p data-i18n="b2-p">Change the wording and the new version opens next to the old one, which stays. A card with nothing after it can also be replaced in place.</p>
+        </article>
+        <article class="tile tile--c" data-tile>
+          <div class="tile__ui" aria-hidden="true">
+            <div class="frag frag--move">
+              <span class="fh" data-i18n="b3-fh">Move to…</span>
+              <span class="fo"><i></i><span translate="no">Plan 10 days in Japan</span></span>
+              <span class="fo is-on"><i></i><span translate="no">What should I book first?</span></span>
+              <span class="fo"><i></i><span translate="no">Best ramen in Osaka?</span></span>
+            </div>
+          </div>
+          <h3 data-i18n="b3-h">Move a card</h3>
+          <p data-i18n="b3-p">Pick a new parent. The card and everything after it move together, and future questions use the new path.</p>
+        </article>
+        <article class="tile tile--d" data-tile>
+          <div class="tile__ui" aria-hidden="true">
+            <dl class="frag frag--det">
+              <div><dt data-i18n="b4-k1">Model</dt><dd translate="no">sonnet</dd></div>
+              <div><dt data-i18n="b4-k2">Input tokens</dt><dd data-i18n="b4-v2">new, cache read, cache written</dd></div>
+              <div><dt data-i18n="b4-k3">Output tokens</dt><dd data-i18n="b4-v3">per attempt</dd></div>
+              <div><dt data-i18n="b4-k4">API-equivalent cost</dt><dd data-i18n="b4-v4">shown, not charged on your plan</dd></div>
+              <div><dt data-i18n="b4-k5">Context</dt><dd data-i18n="b4-v5">the cards that were sent</dd></div>
+            </dl>
+          </div>
+          <h3 data-i18n="b4-h">See what an answer used</h3>
+          <p data-i18n="b4-p">Details lists the model, how long it took, input tokens (new, read from cache, written to cache), output tokens and the cost the CLI reports. It also lists the cards sent as context, and a click takes you to one.</p>
+        </article>
+        <article class="tile tile--e" data-tile>
+          <div class="tile__ui" aria-hidden="true">
+            <div class="frag frag--par">
+              <span class="fr"><i></i><u></u></span>
+              <span class="fr"><i></i><u></u></span>
+              <span class="fr"><i></i><u></u></span>
+              <span class="fr fr--q"><i></i><u></u></span>
+            </div>
+          </div>
+          <h3 data-i18n="b5-h">Three answers at once</h3>
+          <p data-i18n="b5-p">Up to three questions stream together. The rest wait in a queue, and Stop ends any of them.</p>
+        </article>
+        <article class="tile tile--f" data-tile>
+          <div class="tile__ui" aria-hidden="true">
+            <div class="frag frag--keys">
+              <kbd translate="no">Enter</kbd><span data-i18n="b6-s">sends</span>
+              <kbd translate="no">Shift</kbd><kbd translate="no">Enter</kbd><span data-i18n="b6-n">new line</span>
+              <kbd translate="no">←↑↓→</kbd><span data-i18n="b6-m">between cards</span>
+            </div>
+          </div>
+          <h3 data-i18n="b6-h">Keyboard first</h3>
+          <p data-i18n="b6-p">Enter sends and Shift+Enter adds a line. Arrow keys move between cards, and Ctrl+wheel zooms anywhere on the canvas.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--privacy" id="privacy" aria-labelledby="priv-h" data-aurora="privacy">
+    <div class="wrap priv">
+      <div class="priv__text">
+        <p class="eyebrow" data-i18n="p-eye">Privacy</p>
+        <h2 id="priv-h" data-i18n="p-h">Your canvases live in one SQLite file, and only the question leaves your computer.</h2>
+        <p class="sec-lead" data-i18n="p-p">SideThreads is a Node server bound to 127.0.0.1 and a web app it serves on the same port. Canvases are rows in a SQLite file in your home folder. The only traffic is the Claude Code CLI talking to its own service.</p>
+        <dl class="facts">
+          <div><dt data-i18n="p-k1">Server</dt><dd><code translate="no">127.0.0.1:4317</code> <span data-i18n="p-v1">and no other address. Host and Origin are checked on every request.</span></dd></div>
+          <div><dt data-i18n="p-k2">Data</dt><dd><code translate="no">~/.sidethreads/</code> <span data-i18n="p-v2">holds the file. Set SIDETHREADS_DATA_DIR to move it.</span></dd></div>
+          <div><dt data-i18n="p-k3">Login</dt><dd><span data-i18n="p-v3">Plan login only. API-key and cloud-provider variables are removed from the CLI's environment.</span></dd></div>
+          <div><dt data-i18n="p-k4">Telemetry</dt><dd data-i18n="p-v4">None. SideThreads has no account and no analytics.</dd></div>
+        </dl>
+        <a class="link" href="https://github.com/HenryyXD/sidethreads#safety-rules" data-i18n="p-link">Read the safety rules</a>
+      </div>
+      <div class="priv__viz">
+        <figure class="flow" aria-labelledby="flow-cap">
+          <div class="flow__stage">
+            <svg class="flow__wires" viewBox="0 0 600 420" aria-hidden="true">
+              <rect class="flow__box" x="14" y="14" width="372" height="392" rx="20"/>
+              <path id="fw-nav" class="flow__wire" d="M130 100 C 200 100, 180 210, 250 210"/>
+              <path id="fw-db" class="flow__wire" d="M250 210 C 180 210, 200 320, 130 320"/>
+              <path id="fw-ai" class="flow__wire flow__wire--out" d="M250 210 H 500"/>
+              <g>
+                <circle r="5" class="flow__q"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.18;1" calcMode="linear"><mpath href="#fw-nav"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.18;.19;1"/></circle>
+                <circle r="5" class="flow__q"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.18;.38;1" calcMode="linear"><mpath href="#fw-ai"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.179;.18;.38;.39;1"/></circle>
+                <circle r="5" class="flow__a"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="1;1;0;0" keyTimes="0;.5;.7;1" calcMode="linear"><mpath href="#fw-ai"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.499;.5;.7;.71;1"/></circle>
+                <circle r="5" class="flow__a"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="1;1;0;0" keyTimes="0;.7;.86;1" calcMode="linear"><mpath href="#fw-nav"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.699;.7;.86;.87;1"/></circle>
+                <circle r="5" class="flow__s"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.7;.86;1" calcMode="linear"><mpath href="#fw-db"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.699;.7;.86;.87;1"/></circle>
               </g>
             </svg>
-            <span class="st-flow__here" data-i18n="p-here">Your computer</span>
-            <div class="st-flow__node st-flow__node--side" style="--x:21.7%;--y:23.2%"><svg class="st-flow__ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4M2 8h20M6 4v4"/></svg><span><b data-i18n="p-n1">Your browser</b><small>127.0.0.1</small></span></div>
-            <div class="st-flow__node st-flow__node--hub" style="--x:41.7%;--y:50%"><svg class="st-flow__ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6M18 9a9 9 0 0 1-9 9"/></svg><span><b>SideThreads</b><small data-i18n="p-n2s">local server</small></span></div>
-            <div class="st-flow__node st-flow__node--side" style="--x:21.7%;--y:76.8%"><svg class="st-flow__ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg><span><b data-i18n="p-n3">Your canvases</b><small data-i18n="p-n3s">one SQLite file</small></span></div>
-            <div class="st-flow__node st-flow__node--out" style="--x:86.7%;--y:50%"><svg class="st-flow__ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b data-i18n="p-n4">Your AI</b><small data-i18n="p-n4s">via Claude Code</small></span></div>
-            <span class="st-flow__tag" data-i18n="p-tag">the question and its path</span>
-            <button type="button" class="st-flow__pause" aria-pressed="false" data-i18n-aria="p-pause" aria-label="Pause the animation"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="st-pz" d="M3.5 2v8M8.5 2v8"/><path class="st-play" d="M3.5 1.5v9l7-4.5z"/></svg></button>
+            <span class="flow__here" data-i18n="pf-here">Your computer</span>
+            <div class="flow__node" style="--x:21.7%;--y:23.8%"><svg class="flow__ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M6 4v4"/></svg><span><b data-i18n="pf-n1">Your browser</b><small translate="no">127.0.0.1</small></span></div>
+            <div class="flow__node flow__node--hub" style="--x:41.7%;--y:50%"><svg class="flow__ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6M18 9a9 9 0 0 1-9 9"/></svg><span><b translate="no">SideThreads</b><small data-i18n="pf-n2s">local server</small></span></div>
+            <div class="flow__node" style="--x:21.7%;--y:76.2%"><svg class="flow__ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg><span><b data-i18n="pf-n3">Your canvases</b><small data-i18n="pf-n3s">one SQLite file</small></span></div>
+            <div class="flow__node flow__node--out" style="--x:83.3%;--y:50%"><svg class="flow__ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b translate="no">Claude Code</b><small data-i18n="pf-n4s">your plan login</small></span></div>
+            <span class="flow__tag" data-i18n="pf-tag">the question and its path</span>
+            <button type="button" class="st-mini flow__pause" aria-pressed="false" aria-label="Pause the animation" data-i18n-aria="t-pause">
+              <svg class="st-mini__pz" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2v8M8.5 2v8"/></svg>
+              <svg class="st-mini__pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 1.5v9l7-4.5z"/></svg>
+            </button>
           </div>
-          <figcaption id="flow-cap" class="sr-only" data-i18n="p-cap">Your browser and your canvases file stay on your computer with SideThreads; only the question and the cards above it go out to your AI, and the answer comes back.</figcaption>
+          <figcaption id="flow-cap" class="sr-only" data-i18n="pf-cap">Your browser and your canvases file stay on your computer with SideThreads. Only the question and the cards above it go to Claude Code, and the answer comes back.</figcaption>
         </figure>
+        <div class="codebox" translate="no">
+          <div class="codebox__bar"><span data-i18n="p-cmd" translate="yes">What each question runs</span></div>
+<pre><span class="c-m">claude -p</span> --output-format stream-json
+  --include-partial-messages --verbose
+  --no-session-persistence --tools <span class="c-s">""</span>
+  --setting-sources <span class="c-s">""</span> --strict-mcp-config
+  --disable-slash-commands --model <span class="c-f">&lt;model&gt;</span>
+  --system-prompt <span class="c-f">&lt;SideThreads prompt&gt;</span></pre>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="install" style="--h: 1" aria-labelledby="install-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5 stack-6">
-          <h2 id="install-h" data-i18n="i-h">Two commands in a terminal</h2>
-          <p class="t-lead" data-i18n="i-p">Download the code, open its folder in a terminal and run these. It prints an address; open it in your browser.</p>
-          <p class="st-needs" data-i18n="i-needs">You need Node.js 22.5 or newer and Claude Code signed in. Today SideThreads reaches your AI through Claude Code; other AI providers and a desktop app are on the roadmap.</p>
-          <a class="link" href="https://github.com/HenryyXD/sidethreads" data-i18n="i-link">Download the code from GitHub</a>
-        </div>
-        <div class="frame span-6 start-7 st-install">
-          <div class="st st-term">
-            <div class="st-term__bar"><span class="st-win__dots"><i></i><i></i><i></i></span><span data-i18n="i-term">Terminal, in the sidethreads folder</span><span class="st-win__sp"></span><button type="button" class="btn btn--secondary st-copy" data-st-copy="npm install&#10;npm start" data-i18n="copy">Copy</button></div>
-            <pre><span><span class="c-p">$</span> <span class="c-f">npm install</span></span>
+  <section class="section section--install" id="install" aria-labelledby="inst-h">
+    <div class="wrap inst">
+      <div class="inst__text">
+        <h2 id="inst-h" data-i18n="i-h">Three commands in a terminal</h2>
+        <p class="sec-lead" data-i18n="i-p">Clone the repository, install and start. The last command builds the web app, serves it on port 4317 and prints the address.</p>
+        <ul class="needs">
+          <li><img class="ic" src="assets/icons/nodejs.svg" alt="" width="28" height="28" loading="lazy"><span><b translate="no">Node.js 22.5+</b><small data-i18n="i-n1">for the server and node:sqlite</small></span></li>
+          <li><img class="ic" src="assets/icons/claude-code.svg" alt="" width="28" height="28" loading="lazy"><span><b translate="no">Claude Code</b><small data-i18n="i-n2">installed and signed in: run claude once</small></span></li>
+          <li><img class="ic" src="assets/icons/sqlite.svg" alt="" width="28" height="28" loading="lazy"><span><b translate="no">SQLite</b><small data-i18n="i-n3">nothing to install, it ships with Node</small></span></li>
+        </ul>
+        <p class="note" data-i18n="i-road">On the roadmap: importing Claude Code sessions, search across canvases, a desktop package and other providers.</p>
+      </div>
+      <div class="inst__term">
+        <div class="term" translate="no">
+          <div class="term__bar"><span class="st-win__dots"><i></i><i></i><i></i></span><span class="term__title">bash</span><span class="st-win__sp"></span><button type="button" class="btn btn--glass btn--sm" data-st-copy="git clone https://github.com/HenryyXD/sidethreads &amp;&amp; cd sidethreads&#10;npm install&#10;npm start"><span data-i18n="copy" translate="yes">Copy</span></button></div>
+<pre><span><span class="c-p">$</span> <span class="c-f">git clone https://github.com/HenryyXD/sidethreads &amp;&amp; cd sidethreads</span></span>
+<span><span class="c-p">$</span> <span class="c-f">npm install</span></span>
 <span><span class="c-p">$</span> <span class="c-f">npm start</span></span>
 <span><span class="c-ok">✓</span> <span class="c-m">SideThreads on</span> http://127.0.0.1:4317</span></pre>
-          </div>
         </div>
+        <a class="link" href="https://github.com/HenryyXD/sidethreads#quick-start" data-i18n="i-link">Quick start in the README</a>
       </div>
     </div>
   </section>
 
-  <section class="section" id="faq" style="--h: 1" aria-labelledby="faq-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5 stack-4">
-          <h2 id="faq-h" data-i18n="f-h">Before you download</h2>
-          <p data-i18n="f-p">Something missing? Ask on GitHub, where the code and the issues live.</p>
-          <ul class="faq-needs">
-            <li><a class="link" href="https://github.com/HenryyXD/sidethreads/issues"><img class="ic ic-24" src="assets/icons/github.svg" alt="" width="24" height="24" loading="lazy"><span data-i18n="f-l1">Open an issue on GitHub</span></a></li>
-            <li><a class="link" href="https://github.com/HenryyXD/sidethreads#readme"><img class="ic ic-24 st-ic-ink" src="assets/icons/ui-terminal.svg" alt="" width="24" height="24" loading="lazy"><span data-i18n="f-l2">Read the README</span></a></li>
-          </ul>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3 data-i18n="q1">Does it work with ChatGPT or Gemini?</h3><p data-i18n="a1">Not yet. Today it runs through Claude Code, on the Claude plan you already have. Other providers are on the roadmap.</p></div>
-          <div class="faq__item"><h3 data-i18n="q2">Do I need an API key?</h3><p data-i18n="a2">No. It uses the sign-in Claude Code already has, so questions count against your plan, never a metered bill.</p></div>
-          <div class="faq__item"><h3 data-i18n="q3">What does the AI see?</h3><p data-i18n="a3">Only the cards on the path to your question. It gets no tools, so it cannot open your files or run anything.</p></div>
-          <div class="faq__item"><h3 data-i18n="q4">Where are my canvases stored?</h3><p data-i18n="a4">In one SQLite file in your home folder. Nothing is synced or uploaded; copy the file and you have a backup.</p></div>
-          <div class="faq__item"><h3 data-i18n="q5">What runs under the hood?</h3><p data-i18n="a5">A small Node server on 127.0.0.1. Each question starts the Claude Code CLI in print mode with tools, MCP servers and your settings turned off. The README lists every flag.</p></div>
-          <div class="faq__item"><h3 data-i18n="q6">Is it made by Anthropic?</h3><p data-i18n="a6">No. It is an independent open-source project under the MIT license.</p></div>
-        </div>
+  <section class="section section--faq" id="faq" aria-labelledby="faq-h">
+    <div class="wrap faqw">
+      <header class="sec-head sec-head--left">
+        <h2 id="faq-h" data-i18n="q-h">Before you install</h2>
+        <p class="sec-lead" data-i18n="q-p">Something missing? The code and the issues live on GitHub.</p>
+        <a class="btn btn--glass" href="https://github.com/HenryyXD/sidethreads/issues" data-i18n="q-link">Open an issue</a>
+      </header>
+      <div class="faq">
+        <details><summary data-i18n="q1">Does it work with ChatGPT or Gemini?</summary><p data-i18n="a1">Not yet. It runs the Claude Code CLI, so it needs Claude Code. Other providers come last on the roadmap.</p></details>
+        <details><summary data-i18n="q2">Do I need an API key?</summary><p data-i18n="a2">No. It uses the login Claude Code already has, so questions count against your plan. If the CLI reports any other login source, the question stops before any text arrives.</p></details>
+        <details><summary data-i18n="q3">What does the model receive?</summary><p data-i18n="a3">The cards from the one you asked on up to the first question, in order, plus your question and the quoted passage. Sibling branches are never included. The CLI runs with no tools, no MCP servers and none of your settings.</p></details>
+        <details><summary data-i18n="q4">Where are my canvases stored?</summary><p data-i18n="a4">In a SQLite file in <code translate="no">~/.sidethreads/</code>. Nothing is synced or uploaded. Copy the file to back it up.</p></details>
+        <details><summary data-i18n="q5">Can I open it from another device?</summary><p data-i18n="a5">No. The server refuses to start on any address other than 127.0.0.1, and it is built for one person. Do not expose port 4317 to a network.</p></details>
+        <details><summary data-i18n="q6">Is it for writing code?</summary><p data-i18n="a6">No. It is text only: no tools, file access or permissions. It is for studying, research and thinking out loud. Claude Code stays the tool for code.</p></details>
+        <details><summary data-i18n="q7">Is it made by Anthropic?</summary><p data-i18n="a7">No. It is an independent open-source project under the MIT license. Claude and Claude Code are Anthropic's trademarks, and SideThreads runs the CLI you installed.</p></details>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+<footer class="footer" aria-labelledby="close-h" data-aurora="close">
   <div class="wrap">
-    <div class="closing__cta close--word">
-      <div class="section-head--split">
-        <div><h2 id="close-h" data-i18n="c-h">Go back to that answer and ask about the line you skipped</h2><p class="t-lead" data-i18n="c-p">Free, MIT license. The code is on GitHub.</p></div>
-        <a class="btn btn--primary" href="https://github.com/HenryyXD/sidethreads"><span data-i18n="cta">Get it on GitHub</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-      </div>
-      <p class="close__word" aria-hidden="true">SideThreads</p>
+    <div class="close">
+      <h2 id="close-h" data-i18n="c-h">Open an old answer and ask about the line you skipped</h2>
+      <p class="sec-lead" data-i18n="c-p">Free, MIT license, and the code is on GitHub.</p>
+      <div class="btn-row btn-row--c"><a class="btn btn--ink btn--lg" href="https://github.com/HenryyXD/sidethreads"><span data-i18n="cta">Get it on GitHub</span><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9M6.5 2.5 10 6l-3.5 3.5"/></svg></a></div>
     </div>
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-6 stack-4">
-          <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>SideThreads</a>
-          <p class="footer__lede" data-i18n="c-lede">Branches for your AI chats.</p>
-        </div>
-        <div class="span-3 footer__col"><h3 data-i18n="c-prod">Product</h3><ul><li><a href="#top" data-i18n="c-try">Try it</a></li><li><a href="#uses" data-i18n="n-uses">Use cases</a></li><li><a href="#how" data-i18n="n-how">How it works</a></li><li><a href="#privacy" data-i18n="n-privacy">Privacy</a></li><li><a href="#install" data-i18n="n-install">Install</a></li></ul></div>
-        <div class="span-3 footer__col"><h3 data-i18n="c-proj">Project</h3><ul><li><a href="https://github.com/HenryyXD/sidethreads">GitHub</a></li><li><a href="https://github.com/HenryyXD/sidethreads/blob/main/LICENSE" data-i18n="c-lic">License</a></li><li><a href="https://github.com/HenryyXD/sidethreads/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/HenryyXD/sidethreads/blob/main/SECURITY.md" data-i18n="c-sec">Security</a></li></ul></div>
+    <div class="footer__grid">
+      <div class="footer__brand">
+        <a class="nav__logo" href="#top" aria-label="SideThreads"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="lg-bg"/><rect x="6" y="7" width="20" height="5" rx="2.5" class="lg-a"/><rect x="6" y="13.5" width="14" height="5" rx="2.5" class="lg-b"/><rect x="6" y="20" width="9" height="5" rx="2.5" class="lg-a"/></svg><span translate="no">SideThreads</span></a>
+        <p data-i18n="c-lede">Branches for your AI chats.</p>
       </div>
-      <div class="footer__legal">
-        <span data-i18n="legal">&copy; 2026 SideThreads. Not affiliated with Anthropic or any AI provider.</span>
-        <div class="socials"></div>
-      </div>
+      <nav class="footer__col" aria-label="Product" data-i18n-aria="c-prod"><h3 data-i18n="c-prod">Product</h3><ul><li><a href="#top" data-i18n="c-try">Try the demo</a></li><li><a href="#uses" data-i18n="n-uses">Uses</a></li><li><a href="#how" data-i18n="n-how">How it works</a></li><li><a href="#privacy" data-i18n="n-privacy">Privacy</a></li><li><a href="#install" data-i18n="n-install">Install</a></li></ul></nav>
+      <nav class="footer__col" aria-label="Project" data-i18n-aria="c-proj"><h3 data-i18n="c-proj">Project</h3><ul><li><a href="https://github.com/HenryyXD/sidethreads" translate="no">GitHub</a></li><li><a href="https://github.com/HenryyXD/sidethreads/blob/main/LICENSE" data-i18n="c-lic">License</a></li><li><a href="https://github.com/HenryyXD/sidethreads/blob/main/CHANGELOG.md" data-i18n="c-log">Changelog</a></li><li><a href="https://github.com/HenryyXD/sidethreads/blob/main/SECURITY.md" data-i18n="c-sec">Security</a></li></ul></nav>
     </div>
+    <p class="footer__legal" data-i18n="legal">© 2026 SideThreads. Not affiliated with Anthropic or any AI provider.</p>
   </div>
 </footer>
 
-<script type="module" src="i18n.js?v=17"></script>
-<script type="module" src="assets/system.js"></script>
-<script type="module" src="assets/motion/motion.js"></script>
-<script type="module" src="assets/layout/layout.js"></script>
-<script type="module" src="st.js?v=17"></script>
+<script type="module" src="i18n.js?v=21"></script>
+<script type="module" src="st.js?v=21"></script>
 </body>
 </html>
