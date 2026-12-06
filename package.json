@@ -39,6 +39,7 @@
     "build": "npm run build -w web",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:site": "playwright test -c playwright.site.config.ts",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
